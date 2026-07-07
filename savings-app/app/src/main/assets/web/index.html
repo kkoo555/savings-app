@@ -1,0 +1,4027 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>存钱规划 · App 原型 v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===== DESIGN TOKENS ===== */
+:root, :root[data-theme="light"] {
+  /* Tinted warm neutrals (brand: green, tinted slightly warm) */
+  --bg: oklch(96.5% 0.004 80);
+  --bg-warm: oklch(95% 0.006 80);
+  --surface: oklch(99.5% 0.001 80);
+  --surface-alt: oklch(97.5% 0.003 80);
+  --surface-elevated: oklch(100% 0 0);
+  --border: oklch(90% 0.006 80);
+  --border-subtle: oklch(93% 0.004 80);
+
+  /* Text scale */
+  --text: oklch(15% 0.006 80);
+  --text-secondary: oklch(42% 0.008 80);
+  --text-muted: oklch(58% 0.008 80);
+  --text-faint: oklch(72% 0.006 80);
+
+  /* Brand: Forest green */
+  --accent: oklch(52% 0.14 155);
+  --accent-hover: oklch(46% 0.14 155);
+  --accent-light: oklch(95% 0.04 155);
+  --accent-subtle: oklch(92% 0.06 155);
+
+  /* Semantic */
+  --warning: oklch(62% 0.16 55);
+  --warning-light: oklch(95% 0.04 55);
+  --danger: oklch(55% 0.18 25);
+  --danger-light: oklch(94% 0.04 25);
+  --gold: oklch(65% 0.15 80);
+  --gold-light: oklch(95% 0.04 80);
+  --blue: oklch(55% 0.12 250);
+  --blue-light: oklch(94% 0.03 250);
+
+  /* Spacing scale (base 4px, rhythm) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px; --sp-10: 40px;
+
+  /* Radius */
+  --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 22px; --r-full: 999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px oklch(15% 0 0 / 0.04);
+  --shadow-sm: 0 1px 3px oklch(15% 0 0 / 0.05), 0 1px 2px oklch(15% 0 0 / 0.03);
+  --shadow-md: 0 4px 12px oklch(15% 0 0 / 0.06), 0 1px 3px oklch(15% 0 0 / 0.04);
+  --shadow-lg: 0 8px 28px oklch(15% 0 0 / 0.08), 0 2px 6px oklch(15% 0 0 / 0.03);
+
+  /* Type */
+  --font-body: 'Noto Sans SC', 'Instrument Sans', -apple-system, sans-serif;
+  --font-display: 'Instrument Sans', 'Noto Sans SC', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
+}
+
+/* ===== RESET ===== */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body {
+  font-family: var(--font-body);
+  background: oklch(12% 0.006 80);
+  color: var(--text);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  padding: 24px 0;
+}
+
+/* ===== PHONE SHELL ===== */
+.phone {
+  width: 393px;
+  height: 852px;
+  background: var(--bg);
+  border-radius: 48px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-shadow:
+    0 0 0 11px oklch(18% 0.006 80),
+    0 0 0 13px oklch(25% 0.006 80),
+    0 30px 80px oklch(8% 0 0 / 0.5);
+}
+
+/* Dynamic Island */
+.island {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 126px;
+  height: 36px;
+  background: oklch(8% 0 0);
+  border-radius: 20px;
+  z-index: 200;
+}
+
+/* Status Bar */
+.status-bar {
+  height: 58px;
+  flex-shrink: 0;
+  padding: 16px 32px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+}
+.status-bar .icons { display: flex; gap: 5px; align-items: center; }
+.status-bar .icons svg { width: 16px; height: 16px; }
+
+/* ===== SCREENS ===== */
+.screen {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 var(--sp-5) var(--sp-6);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.screen::-webkit-scrollbar { display: none; }
+.screen.active { display: block; }
+
+/* Page transitions */
+.screen.active { animation: screenIn 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== TAB BAR ===== */
+.phone .tab-bar {
+  height: 82px;
+  min-height: 82px;
+  max-height: 82px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border-subtle);
+  display: flex !important;
+  align-items: flex-start;
+  padding-top: 10px;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative;
+  z-index: 50;
+}
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  padding: 4px 0 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tab-item svg {
+  width: 24px; height: 24px;
+  stroke: var(--text-faint); fill: none; stroke-width: 1.7;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tab-item span {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-faint);
+  display: block !important;
+  visibility: visible !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tab-item.active svg { stroke: var(--accent); }
+.tab-item.active span { color: var(--accent); font-weight: 700; }
+.tab-item:active { transform: scale(0.92); }
+
+/* ===== PAGE HEADER ===== */
+.page-header { padding: var(--sp-2) 0 var(--sp-5); }
+.page-header.with-back { display: flex; align-items: flex-start; gap: var(--sp-3); }
+.page-header.with-back .back-btn {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: all 0.15s;
+}
+.page-header.with-back .back-btn:hover { background: var(--accent-light); border-color: var(--accent); }
+.page-header.with-back .back-btn svg { width: 18px; height: 18px; stroke: var(--text-secondary); fill: none; stroke-width: 2; stroke-linecap: round; }
+.page-header.with-back .header-text { flex: 1; }
+.page-header h1 {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+}
+.page-header p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  letter-spacing: 0.1px;
+}
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-3);
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--border-subtle);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.card[onclick]:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.card[onclick]:active { transform: scale(0.98); }
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-4);
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+/* ===== METRIC GRID ===== */
+.metric-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.metric-card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4) var(--sp-5);
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--border-subtle);
+  position: relative;
+  overflow: hidden;
+}
+.metric-card::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 60px; height: 60px;
+  border-radius: 0 0 0 60px;
+  opacity: 0.04;
+}
+.metric-card.brand { background: var(--accent); color: white; border-color: transparent; }
+.metric-card.brand .metric-label { color: oklch(92% 0.04 155); }
+.metric-card.brand .metric-sub { color: oklch(85% 0.04 155); }
+.metric-card.brand::after { background: white; opacity: 0.06; }
+.metric-card.warm { background: oklch(97% 0.012 80); }
+.metric-card[onclick]:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.metric-card[onclick]:active { transform: scale(0.97); }
+.metric-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+.metric-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 5px;
+  line-height: 1.4;
+}
+
+/* ===== PROGRESS RING ===== */
+.ring { position: relative; flex-shrink: 0; }
+.ring svg { transform: rotate(-90deg); display: block; }
+.ring .track { stroke: var(--border-subtle); }
+.ring .fill { transition: stroke-dashoffset 1s cubic-bezier(0.16, 1, 0.3, 1); }
+.ring .center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+}
+.ring .pct {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.ring .pct-label {
+  font-size: 8px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+/* ===== GOAL CARD ===== */
+.goal-card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4) var(--sp-5);
+  margin-bottom: var(--sp-3);
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.goal-card[onclick]:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.goal-card[onclick]:active { transform: scale(0.98); }
+.goal-info { flex: 1; min-width: 0; }
+.goal-name {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.goal-name .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.goal-amounts { font-size: 12px; color: var(--text-secondary); }
+.goal-amounts strong { font-family: var(--font-mono); font-weight: 600; }
+.goal-bar-track {
+  height: 4px;
+  background: var(--border-subtle);
+  border-radius: 2px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.goal-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ===== TAGS ===== */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: var(--r-full);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.tag-green { background: var(--accent-light); color: var(--accent); }
+.tag-orange { background: var(--warning-light); color: var(--warning); }
+.tag-red { background: var(--danger-light); color: var(--danger); }
+.tag-blue { background: var(--blue-light); color: var(--blue); }
+.tag-gold { background: var(--gold-light); color: var(--gold); }
+
+/* ===== SECTION HEADERS ===== */
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: var(--sp-5) 0 var(--sp-3);
+}
+.section-head h3 {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.section-head a {
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ===== LIST ===== */
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.list-item:last-child { border-bottom: none; }
+.list-icon {
+  width: 40px; height: 40px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.list-content { flex: 1; min-width: 0; }
+.list-label { font-size: 14px; font-weight: 500; }
+.list-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.list-value {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* ===== INPUTS ===== */
+.input-sim {
+  background: var(--surface-alt);
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: 14px;
+  font-family: var(--font-body);
+  color: var(--text);
+  width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+.input-sim:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px oklch(52% 0.14 155 / 0.1);
+}
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.input-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  min-width: 72px;
+  flex-shrink: 0;
+}
+.input-field { flex: 1; }
+.input-unit { font-size: 12px; color: var(--text-muted); margin-left: 6px; flex-shrink: 0; }
+
+/* ===== SLIDER ===== */
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+.slider-label { font-size: 13px; color: var(--text-secondary); min-width: 60px; }
+.slider-track {
+  flex: 1; height: 6px;
+  background: var(--border-subtle);
+  border-radius: 3px;
+  position: relative;
+}
+.slider-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+.slider-thumb {
+  width: 20px; height: 20px;
+  background: var(--surface);
+  border: 2.5px solid var(--accent);
+  border-radius: 50%;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: var(--shadow-sm);
+  transition: left 0.3s;
+}
+.slider-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 40px;
+  text-align: right;
+}
+
+/* ===== MONTH CARD ===== */
+.month-card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4) var(--sp-5);
+  margin-bottom: var(--sp-3);
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.month-card:active { transform: scale(0.985); box-shadow: var(--shadow-sm); }
+.month-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--sp-3);
+}
+.month-label {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--sp-2);
+}
+.month-stat { text-align: center; }
+.month-stat .lbl { font-size: 10px; color: var(--text-muted); margin-bottom: 2px; }
+.month-stat .val {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+.month-alert {
+  margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* Month detail expand */
+.month-card[data-expandable] { cursor: pointer; }
+.month-chevron {
+  width: 16px; height: 16px;
+  flex-shrink: 0;
+  color: var(--text-faint);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  margin-left: 6px;
+}
+.month-card[data-expandable] .month-head { display: flex; align-items: center; gap: 8px; }
+.month-card[data-expandable].expanded .month-chevron { transform: rotate(180deg); }
+.month-detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.month-card.expanded .month-detail {
+  grid-template-rows: 1fr;
+}
+.month-detail-inner {
+  overflow: hidden;
+}
+.month-detail-content {
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--border-subtle);
+  margin-top: var(--sp-3);
+}
+.detail-section {
+  margin-bottom: var(--sp-3);
+}
+.detail-section:last-child { margin-bottom: 0; }
+.detail-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 6px;
+}
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+  font-size: 12px;
+}
+.detail-row .label { color: var(--text-secondary); }
+.detail-row .value {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
+}
+.detail-bar {
+  height: 6px;
+  border-radius: 3px;
+  display: flex;
+  overflow: hidden;
+  gap: 2px;
+  margin-top: 6px;
+}
+.detail-bar div { border-radius: 3px; transition: flex 0.3s; }
+
+/* ===== TAB SWITCH ===== */
+.tab-switch {
+  display: flex;
+  background: var(--surface-alt);
+  border-radius: var(--r-sm);
+  padding: 3px;
+  margin-bottom: var(--sp-4);
+}
+.tab-sw-item {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab-sw-item.active {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+/* ===== FORM ===== */
+.form-card {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-3);
+  box-shadow: var(--shadow-xs);
+  border: 1px solid var(--border-subtle);
+}
+.form-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: var(--sp-4);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.form-group { margin-bottom: var(--sp-4); }
+.form-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--sp-3);
+}
+.form-mini {
+  background: var(--surface-alt);
+  border-radius: var(--r-sm);
+  padding: var(--sp-3);
+  text-align: center;
+}
+.form-mini .lbl { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; }
+.form-mini .val { font-family: var(--font-mono); font-size: 15px; font-weight: 600; }
+
+/* ===== TIMELINE ===== */
+.tl-item {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-4) 0;
+  position: relative;
+}
+.tl-item::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 46px;
+  bottom: -16px;
+  width: 1.5px;
+  background: var(--border-subtle);
+}
+.tl-item:last-child::before { display: none; }
+.tl-dot {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.tl-content { flex: 1; }
+.tl-title { font-size: 14px; font-weight: 600; }
+.tl-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.tl-amount {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+/* ===== INFO ROW ===== */
+.info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--accent-light);
+  border-radius: var(--r-sm);
+  margin-bottom: var(--sp-4);
+  font-size: 12px;
+  color: var(--accent);
+  line-height: 1.5;
+}
+.info-row svg { flex-shrink: 0; margin-top: 1px; }
+
+/* ===== CELLS ===== */
+.cell-edit {
+  background: oklch(96% 0.06 85);
+  border: 1.5px dashed oklch(70% 0.12 85);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: oklch(42% 0.1 85);
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+}
+.cell-edit:hover { background: oklch(93% 0.08 85); border-color: oklch(60% 0.14 85); }
+.cell-edit:active { transform: scale(0.95); }
+.cell-edit.editing {
+  border-style: solid;
+  border-color: var(--accent);
+  background: white;
+  padding: 2px 4px;
+}
+.cell-edit.editing input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: oklch(42% 0.1 85);
+  background: transparent;
+  text-align: right;
+}
+.cell-auto {
+  background: var(--blue-light);
+  border: 1.5px dashed var(--blue);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--blue);
+}
+
+/* ===== BUTTONS ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-3) var(--sp-6);
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--font-body);
+  cursor: pointer;
+  border: none;
+  transition: all 0.15s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { background: transparent; color: var(--text-muted); }
+.btn-block { width: 100%; }
+
+/* ===== STEPPER ===== */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  margin-bottom: var(--sp-6);
+  padding: 0 var(--sp-1);
+}
+.step-node {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--border-subtle);
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+.step-node.done { background: var(--accent-light); color: var(--accent); }
+.step-node.active { background: var(--accent); color: white; }
+.step-link {
+  flex: 1;
+  height: 2px;
+  background: var(--border-subtle);
+  margin: 0 var(--sp-2);
+}
+.step-link.done { background: var(--accent); }
+
+/* ===== PROGRESS BAR (horizontal) ===== */
+.hbar-wrap { display: flex; border-radius: 6px; overflow: hidden; height: 10px; }
+.hbar-seg { transition: flex 0.4s; }
+
+/* ===== SUMMARY ROW ===== */
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.summary-row:last-child { border-bottom: none; }
+.summary-label { font-size: 13px; color: var(--text-secondary); }
+.summary-value {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+  padding: var(--sp-8) var(--sp-5);
+  text-align: center;
+}
+.empty-state .icon { font-size: 36px; margin-bottom: var(--sp-3); }
+.empty-state .title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.empty-state .desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+/* ===== TOAST ===== */
+.toast {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 20px;
+  border-radius: var(--r-full);
+  font-size: 13px;
+  font-weight: 500;
+  z-index: 300;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 430px) {
+  body { padding: 0; }
+  .phone { width: 100%; height: 100vh; height: 100dvh; border-radius: 0; box-shadow: none; }
+  .island { display: none; }
+}
+
+/* ===== MONTH SELECTOR ===== */
+.month-selector {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  margin-bottom: var(--sp-4);
+}
+.month-sel-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.month-sel-btn:hover { border-color: var(--accent); background: var(--accent-light); }
+.month-sel-btn:active { transform: scale(0.9); }
+.month-sel-btn svg { width: 18px; height: 18px; stroke: var(--text-secondary); fill: none; stroke-width: 2; stroke-linecap: round; }
+.month-sel-current {
+  flex: 1;
+  text-align: center;
+}
+.month-sel-current .year {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+.month-sel-current .month {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+/* ===== BONUS AMOUNT EDIT ===== */
+.tl-amount-editable { cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: background 0.15s; display: inline-block; }
+.tl-amount-editable:hover { background: var(--gold-light); }
+.tl-amount-editable.editing { background: white; border: 1.5px solid var(--gold); padding: 1px 4px; }
+.tl-amount-editable.editing input { border: none; outline: none; font-family: var(--font-mono); font-size: 16px; font-weight: 700; width: 90px; background: transparent; color: var(--gold); }
+.tl-alloc-editable { cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: background 0.15s; }
+.tl-alloc-editable:hover { background: rgba(0,0,0,0.04); }
+.tl-title-editable { cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: background 0.15s; display: inline-block; }
+.tl-title-editable:hover { background: var(--gold-light); }
+.tl-delete { opacity: 0; transition: opacity 0.15s; cursor: pointer; padding: 4px; border-radius: 4px; color: var(--text-faint); flex-shrink: 0; }
+.tl-item:hover .tl-delete { opacity: 1; }
+.tl-delete:hover { color: var(--danger); background: var(--danger-light); }
+.add-bonus-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 14px; margin-top: var(--sp-3); border: 1.5px dashed var(--border); border-radius: var(--r-sm); color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; background: var(--surface); }
+.add-bonus-btn:hover { border-color: var(--gold); color: var(--gold); background: var(--gold-light); }
+
+/* ===== ADD EXPENSE ROW ===== */
+.add-expense-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px; margin: 0 var(--sp-5) var(--sp-3); border: 1.5px dashed var(--border); border-radius: var(--r-sm); color: var(--text-muted); font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+.add-expense-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.budget-new-item { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; animation: fadeIn 0.2s ease-out; }
+.budget-new-item .list-icon { width: 40px; height: 40px; border-radius: var(--r-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; background: var(--surface-alt); }
+.budget-new-item input.name-input { flex: 1; border: none; border-bottom: 1.5px solid var(--border); padding: 4px 0; font-size: 14px; font-family: var(--font-body); outline: none; background: transparent; }
+.budget-new-item input.name-input:focus { border-bottom-color: var(--accent); }
+.budget-new-item input.amount-input { width: 80px; border: none; border-bottom: 1.5px solid var(--border); padding: 4px 0; font-size: 14px; font-family: var(--font-mono); font-weight: 600; text-align: right; outline: none; background: transparent; }
+.budget-new-item input.amount-input:focus { border-bottom-color: var(--accent); }
+.budget-new-item .confirm-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.budget-new-item .cancel-btn { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border); background: var(--surface); color: var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+.budget-new-item .confirm-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Budget delete button */
+.list-item { position: relative; }
+.list-item .delete-expense { opacity: 0; transition: opacity 0.15s; cursor: pointer; padding: 4px; border-radius: 4px; color: var(--text-faint); flex-shrink: 0; margin-left: 4px; }
+.list-item:hover .delete-expense { opacity: 1; }
+.list-item .delete-expense:hover { color: var(--danger); background: var(--danger-light); }
+
+/* Preset categories */
+.preset-wrap { display: flex; flex-wrap: wrap; gap: 6px; padding: var(--sp-2) 0 var(--sp-3); }
+.preset-chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: var(--r-full); border: 1.5px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; -webkit-tap-highlight-color: transparent; }
+.preset-chip:hover { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+
+/* ===== RECORDED ENTRY EDITABLE ===== */
+.record-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: background 0.15s;
+  display: inline-block;
+}
+.record-val:hover { background: var(--accent-light); }
+.record-val.editing { background: white; border: 1.5px solid var(--accent); padding: 1px 4px; }
+.record-val.editing input { border: none; outline: none; font-family: var(--font-mono); font-size: 14px; font-weight: 600; width: 80px; background: transparent; }
+
+/* ===== GOAL EDIT MODAL ===== */
+.modal-overlay {
+  position: absolute;
+  inset: 0;
+  background: oklch(15% 0 0 / 0.45);
+  z-index: 250;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 48px;
+  overflow: hidden;
+}
+.modal-overlay.show { display: flex; }
+.modal-sheet {
+  background: var(--surface);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  width: 100%;
+  padding: var(--sp-5) var(--sp-6) var(--sp-8);
+  transform: translateY(100%);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.modal-overlay.show .modal-sheet { transform: translateY(0); }
+.modal-handle {
+  width: 36px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 0 auto var(--sp-5);
+}
+.modal-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: var(--sp-5);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.modal-input {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 28px;
+  font-weight: 700;
+  text-align: center;
+  border: none;
+  border-bottom: 3px solid var(--accent);
+  padding: var(--sp-3) 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  letter-spacing: -0.5px;
+}
+.modal-input:focus { border-bottom-color: oklch(46% 0.14 155); }
+.modal-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: var(--sp-2);
+}
+.modal-actions {
+  display: flex;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+}
+.modal-actions .btn { flex: 1; padding: var(--sp-4); font-size: 15px; }
+.btn-cancel {
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+/* ===== EDITABLE GOAL AMOUNT ===== */
+.goal-edit-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px; height: 22px;
+  border-radius: 6px;
+  background: var(--accent-light);
+  color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.goal-edit-icon:hover { background: var(--accent-subtle); }
+.goal-edit-icon svg { width: 12px; height: 12px; }
+
+/* ===== INTERACTIVE SLIDER ===== */
+.slider-track {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.slider-thumb {
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+.slider-thumb:active { cursor: grabbing; }
+.slider-thumb.dragging {
+  transform: translate(-50%, -50%) scale(1.15);
+  box-shadow: 0 0 0 6px oklch(52% 0.14 155 / 0.12), var(--shadow-md);
+}
+
+/* ===== DARK MODE ===== */
+:root[data-theme="dark"] {
+  --bg: oklch(14% 0.006 80);
+  --bg-warm: oklch(16% 0.006 80);
+  --surface: oklch(18% 0.004 80);
+  --surface-alt: oklch(20% 0.004 80);
+  --surface-elevated: oklch(22% 0.004 80);
+  --border: oklch(28% 0.006 80);
+  --border-subtle: oklch(24% 0.004 80);
+  --text: oklch(92% 0.004 80);
+  --text-secondary: oklch(72% 0.006 80);
+  --text-muted: oklch(55% 0.006 80);
+  --text-faint: oklch(42% 0.004 80);
+  --accent: oklch(65% 0.14 155);
+  --accent-hover: oklch(70% 0.14 155);
+  --accent-light: oklch(22% 0.04 155);
+  --accent-subtle: oklch(26% 0.06 155);
+  --warning-light: oklch(22% 0.04 55);
+  --danger-light: oklch(22% 0.04 25);
+  --gold-light: oklch(22% 0.04 80);
+  --blue-light: oklch(22% 0.03 250);
+}
+:root[data-theme="dark"] .phone {
+  box-shadow: 0 0 0 11px oklch(30% 0.006 80), 0 0 0 13px oklch(35% 0.006 80), 0 30px 80px oklch(5% 0 0 / 0.5);
+}
+:root[data-theme="dark"] body { background: oklch(8% 0.006 80); }
+
+/* Theme toggle button */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-4);
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: var(--sp-3);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.theme-toggle:hover { background: var(--surface-alt); }
+.theme-toggle .label { font-size: 14px; font-weight: 500; }
+.theme-toggle .icon { font-size: 20px; }
+
+/* ===== STAGGER ANIMATIONS ===== */
+.stagger > * {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: staggerIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.03s; }
+.stagger > *:nth-child(2) { animation-delay: 0.06s; }
+.stagger > *:nth-child(3) { animation-delay: 0.09s; }
+.stagger > *:nth-child(4) { animation-delay: 0.12s; }
+.stagger > *:nth-child(5) { animation-delay: 0.15s; }
+.stagger > *:nth-child(6) { animation-delay: 0.18s; }
+.stagger > *:nth-child(7) { animation-delay: 0.21s; }
+.stagger > *:nth-child(8) { animation-delay: 0.24s; }
+.stagger > *:nth-child(9) { animation-delay: 0.27s; }
+@keyframes staggerIn {
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="island"></div>
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <span>14:31</span>
+    <div class="icons">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0114 0"/><path d="M8.53 16.11a6 6 0 016.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="18" height="12" rx="2"/><path d="M23 10v4"/></svg>
+    </div>
+  </div>
+
+  <!-- ====== DASHBOARD ====== -->
+  <div class="screen active" id="s-dash">
+    <div class="page-header">
+      <h1>存钱规划</h1>
+      <p>2026.05 — 2028.06 · 目标 ¥140,000</p>
+    </div>
+
+    <div class="stagger">
+    <div class="metric-grid">
+      <div class="metric-card brand" style="cursor:pointer;" onclick="switchTab('goals')">
+        <div class="metric-label">完成率</div>
+        <div class="metric-value" id="dash-rate">12.9%</div>
+        <div class="metric-sub" id="dash-rate-sub">¥18,000 / ¥140,000</div>
+      </div>
+      <div class="metric-card" style="cursor:pointer;" onclick="switchTab('goals')">
+        <div class="metric-label">预计达标</div>
+        <div class="metric-value" id="dash-eta" style="font-size:18px;">2028.05</div>
+        <div class="metric-sub" id="dash-eta-sub">还剩 23 个月</div>
+      </div>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-card warm" style="cursor:pointer;" onclick="switchTab('settings')">
+        <div class="metric-label">月收入</div>
+        <div class="metric-value" id="dash-income">¥8,200</div>
+        <div class="metric-sub" id="dash-income-sub">工资 ¥7,000 + 额外 ¥1,200</div>
+      </div>
+      <div class="metric-card warm" style="cursor:pointer;" onclick="switchTab('budget')">
+        <div class="metric-label">月支出预算</div>
+        <div class="metric-value" id="dash-expense">¥3,000</div>
+        <div class="metric-sub" id="dash-expense-sub">存款率 63.4%</div>
+      </div>
+    </div>
+
+    <!-- Trend Chart -->
+    <div class="card" style="cursor:pointer;" onclick="switchTab('plan')">
+      <div class="card-header">
+        <span class="card-title">累计余额趋势</span>
+        <span class="tag tag-green">正常</span>
+      </div>
+      <svg viewBox="0 0 340 130" style="width:100%;height:130px;display:block;">
+        <!-- Y axis labels -->
+        <text x="0" y="14" font-size="8" fill="#9e9890" font-family="JetBrains Mono">140k</text>
+        <text x="0" y="48" font-size="8" fill="#9e9890" font-family="JetBrains Mono">100k</text>
+        <text x="0" y="82" font-size="8" fill="#9e9890" font-family="JetBrains Mono">50k</text>
+        <text x="0" y="116" font-size="8" fill="#9e9890" font-family="JetBrains Mono">0</text>
+        <!-- Grid -->
+        <line x1="32" y1="10" x2="336" y2="10" stroke="oklch(90% 0.006 80)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="32" y1="44" x2="336" y2="44" stroke="oklch(90% 0.006 80)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="32" y1="78" x2="336" y2="78" stroke="oklch(90% 0.006 80)" stroke-width="1" stroke-dasharray="3,3"/>
+        <line x1="32" y1="112" x2="336" y2="112" stroke="oklch(90% 0.006 80)" stroke-width="1"/>
+        <!-- Target line -->
+        <line x1="32" y1="10" x2="336" y2="10" stroke="oklch(65% 0.15 80)" stroke-width="1.5" stroke-dasharray="6,4"/>
+        <!-- Area -->
+        <defs>
+          <linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="oklch(52% 0.14 155)" stop-opacity="0.15"/>
+            <stop offset="100%" stop-color="oklch(52% 0.14 155)" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M32,110 L72,108 112,106 152,100 192,95 232,88 272,80 312,70 312,112 32,112 Z" fill="url(#gArea)"/>
+        <!-- Line -->
+        <polyline points="32,110 72,108 112,106 152,100 192,95 232,88 272,80 312,70" fill="none" stroke="oklch(52% 0.14 155)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- Current dot -->
+        <circle cx="272" cy="80" r="4.5" fill="oklch(52% 0.14 155)" stroke="white" stroke-width="2.5"/>
+        <text x="260" y="73" font-size="9" fill="oklch(52% 0.14 155)" font-family="JetBrains Mono" font-weight="600">¥18k</text>
+        <!-- X labels -->
+        <text x="32" y="126" font-size="8" fill="#9e9890" font-family="JetBrains Mono">5月</text>
+        <text x="112" y="126" font-size="8" fill="#9e9890" font-family="JetBrains Mono">8月</text>
+        <text x="192" y="126" font-size="8" fill="#9e9890" font-family="JetBrains Mono">12月</text>
+        <text x="272" y="126" font-size="8" fill="#9e9890" font-family="JetBrains Mono">4月</text>
+      </svg>
+    </div>
+
+    <!-- Goals -->
+    <div class="section-head">
+      <h3>目标追踪</h3>
+      <a onclick="switchTab('goals')">全部 →</a>
+    </div>
+
+    <div class="goal-card" style="cursor:pointer;" onclick="switchTab('goals')">
+      <div class="ring" style="width:52px;height:52px;">
+        <svg viewBox="0 0 52 52" width="52" height="52">
+          <circle class="track" cx="26" cy="26" r="22" fill="none" stroke-width="4.5"/>
+          <circle class="fill" cx="26" cy="26" r="22" fill="none" stroke="oklch(52% 0.14 155)" stroke-width="4.5" stroke-dasharray="138.2" stroke-dashoffset="113.3" stroke-linecap="round"/>
+        </svg>
+        <div class="center"><span class="pct" style="font-size:12px;">18%</span></div>
+      </div>
+      <div class="goal-info">
+        <div class="goal-name"><span class="dot" style="background:oklch(52% 0.14 155)"></span>固定存款</div>
+        <div class="goal-amounts"><strong id="dash-goal-fixed-val">¥18,000</strong> / <span id="dash-goal-fixed-target">¥100,000</span></div>
+        <div class="goal-bar-track"><div class="goal-bar-fill" id="dash-goal-fixed-bar" style="width:18%;background:oklch(52% 0.14 155);"></div></div>
+      </div>
+    </div>
+
+    <div class="goal-card" style="cursor:pointer;" onclick="switchTab('goals')">
+      <div class="ring" style="width:52px;height:52px;">
+        <svg viewBox="0 0 52 52" width="52" height="52">
+          <circle class="track" cx="26" cy="26" r="22" fill="none" stroke-width="4.5"/>
+          <circle class="fill" cx="26" cy="26" r="22" fill="none" stroke="oklch(55% 0.12 250)" stroke-width="4.5" stroke-dasharray="138.2" stroke-dashoffset="138.2" stroke-linecap="round"/>
+        </svg>
+        <div class="center"><span class="pct" id="dash-goal-travel-pct" style="font-size:12px;">0%</span></div>
+      </div>
+      <div class="goal-info">
+        <div class="goal-name"><span class="dot" style="background:oklch(55% 0.12 250)"></span>旅游基金</div>
+        <div class="goal-amounts"><strong id="dash-goal-travel-val">¥0</strong> / <span id="dash-goal-travel-target">¥30,000</span></div>
+        <div class="goal-bar-track"><div class="goal-bar-fill" id="dash-goal-travel-bar" style="width:0%;background:oklch(55% 0.12 250);"></div></div>
+      </div>
+    </div>
+
+    <div class="goal-card" style="cursor:pointer;" onclick="switchTab('goals')">
+      <div class="ring" style="width:52px;height:52px;">
+        <svg viewBox="0 0 52 52" width="52" height="52">
+          <circle class="track" cx="26" cy="26" r="22" fill="none" stroke-width="4.5"/>
+          <circle class="fill" cx="26" cy="26" r="22" fill="none" stroke="oklch(65% 0.15 80)" stroke-width="4.5" stroke-dasharray="138.2" stroke-dashoffset="138.2" stroke-linecap="round"/>
+        </svg>
+        <div class="center"><span class="pct" id="dash-goal-flex-pct" style="font-size:12px;">0%</span></div>
+      </div>
+      <div class="goal-info">
+        <div class="goal-name"><span class="dot" style="background:oklch(65% 0.15 80)"></span>灵活备用金</div>
+        <div class="goal-amounts"><strong id="dash-goal-flex-val">¥0</strong> / <span id="dash-goal-flex-target">¥10,000</span></div>
+        <div class="goal-bar-track"><div class="goal-bar-fill" id="dash-goal-flex-bar" style="width:0%;background:oklch(65% 0.15 80);"></div></div>
+      </div>
+    </div>
+    </div><!-- .stagger -->
+
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- ====== BUDGET ====== -->
+  <div class="screen" id="s-budget">
+    <div class="page-header">
+      <h1>支出预算</h1>
+      <p>月度合计 ¥3,000 · 占收入 36.6%</p>
+    </div>
+
+    <div class="info-row">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span>修改后月度规划和达标月份会自动联动</span>
+    </div>
+
+    <div class="stagger">
+    <!-- Necessities -->
+    <div class="card" style="padding:0;">
+      <div style="padding:var(--sp-5) var(--sp-5) 0;">
+        <span class="card-title">刚需支出</span>
+      </div>
+      <div style="padding:0 var(--sp-5);">
+        <div class="list-item">
+          <div class="list-icon" style="background:oklch(95% 0.04 55);">🏠</div>
+          <div class="list-content"><div class="list-label">房租/房贷</div><div class="list-sub">每月固定</div></div>
+          <div class="cell-edit" onclick="editCell(this, event)">¥1,300</div>
+          <div class="delete-expense" onclick="deleteExpense(this)" title="删除"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:oklch(95% 0.04 155);">🍜</div>
+          <div class="list-content"><div class="list-label">餐饮</div><div class="list-sub">建议设周预算</div></div>
+          <div class="cell-edit" onclick="editCell(this, event)">¥500</div>
+          <div class="delete-expense" onclick="deleteExpense(this)" title="删除"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:oklch(94% 0.03 250);">🚌</div>
+          <div class="list-content"><div class="list-label">交通</div><div class="list-sub">通勤/打车分开</div></div>
+          <div class="cell-edit" onclick="editCell(this, event)">¥150</div>
+          <div class="delete-expense" onclick="deleteExpense(this)" title="删除"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:oklch(95% 0.02 300);">💧</div>
+          <div class="list-content"><div class="list-label">水电物业</div><div class="list-sub">可按季度均摊</div></div>
+          <div class="cell-edit" onclick="editCell(this, event)">¥100</div>
+          <div class="delete-expense" onclick="deleteExpense(this)" title="删除"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:oklch(95% 0.04 80);">🏥</div>
+          <div class="list-content"><div class="list-label">医疗/保险</div><div class="list-sub">年度费用均摊</div></div>
+          <div class="cell-edit" onclick="editCell(this, event)">¥0</div>
+          <div class="delete-expense" onclick="deleteExpense(this)" title="删除"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Non-essentials -->
+    <div class="card" style="padding:0;">
+      <div style="padding:var(--sp-5) var(--sp-5) 0;">
+        <span class="card-title">非刚需支出</span>
+      </div>
+      <div style="padding:0 var(--sp-5);">
+        <div class="list-item">
+          <div class="list-icon" style="background:oklch(94% 0.04 25);">🛍️</div>
+          <div class="list-content"><div class="list-label">购物</div><div class="list-sub">超支时优先压缩</div></div>
+          <div class="cell-edit" onclick="editCell(this, event)">¥500</div>
+          <div class="delete-expense" onclick="deleteExpense(this)" title="删除"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:oklch(95% 0.04 55);">📱</div>
+          <div class="list-content"><div class="list-label">抖音月付</div><div class="list-sub">分期消费</div></div>
+          <div class="cell-edit" onclick="editCell(this, event)">¥450</div>
+          <div class="delete-expense" onclick="deleteExpense(this)" title="删除"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+        </div>
+        <div class="list-item">
+          <div class="list-icon" style="background:oklch(95% 0.04 155);">🎮</div>
+          <div class="list-content"><div class="list-label">娱乐社交</div><div class="list-sub">弹性消费</div></div>
+          <div class="cell-edit" onclick="editCell(this, event)">¥0</div>
+          <div class="delete-expense" onclick="deleteExpense(this)" title="删除"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add category -->
+    <div class="card" style="padding:var(--sp-3) var(--sp-4);">
+      <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:var(--sp-2);">快速添加</div>
+      <div class="preset-wrap" id="preset-chips">
+        <span class="preset-chip" onclick="quickAddExpense('☕','饮品零食',200)">☕ 饮品零食</span>
+        <span class="preset-chip" onclick="quickAddExpense('🐱','宠物',300)">🐱 宠物</span>
+        <span class="preset-chip" onclick="quickAddExpense('💪','健身运动',200)">💪 健身运动</span>
+        <span class="preset-chip" onclick="quickAddExpense('📚','学习培训',500)">📚 学习培训</span>
+        <span class="preset-chip" onclick="quickAddExpense('🎁','人情往来',300)">🎁 人情往来</span>
+        <span class="preset-chip" onclick="quickAddExpense('💇','美容美发',200)">💇 美容美发</span>
+        <span class="preset-chip" onclick="quickAddExpense('🎬','影音娱乐',150)">🎬 影音娱乐</span>
+        <span class="preset-chip" onclick="quickAddExpense('🚗','停车/加油',500)">🚗 停车/加油</span>
+        <span class="preset-chip" onclick="quickAddExpense('📦','快递物流',100)">📦 快递物流</span>
+        <span class="preset-chip" onclick="quickAddExpense('💊','药品保健',200)">💊 药品保健</span>
+      </div>
+      <div class="add-expense-btn" onclick="addExpenseItem(this)" style="margin:0;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        自定义添加
+      </div>
+    </div>
+
+    <!-- Total -->
+    <div class="card" style="background:var(--accent);color:white;border-color:transparent;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:14px;font-weight:500;opacity:0.75;">月度支出合计</span>
+        <span id="budget-total" style="font-family:var(--font-mono);font-size:26px;font-weight:700;letter-spacing:-1px;">¥3,000</span>
+      </div>
+      <div id="budget-sub" style="margin-top:6px;font-size:12px;opacity:0.55;">占收入 36.6% · 可存款 ¥5,200/月</div>
+    </div>
+    </div><!-- .stagger -->
+
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- ====== GOALS ====== -->
+  <div class="screen" id="s-goals">
+    <div class="page-header with-back">
+      <div class="back-btn" onclick="switchTab('dash')">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="header-text">
+        <h1>目标进度</h1>
+        <p>三大储蓄目标 · 总目标 ¥140,000</p>
+      </div>
+    </div>
+
+    <div class="stagger">
+    <!-- Hero goal card -->
+    <div class="card" style="background:linear-gradient(145deg, oklch(22% 0.04 155), oklch(28% 0.06 155));color:white;border-color:transparent;padding:var(--sp-5) var(--sp-6);">
+      <div style="display:flex;align-items:center;gap:var(--sp-5);">
+        <div class="ring" style="width:88px;height:88px;">
+          <svg viewBox="0 0 88 88" width="88" height="88">
+            <circle cx="44" cy="44" r="36" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6"/>
+            <circle cx="44" cy="44" r="36" fill="none" stroke="oklch(75% 0.14 155)" stroke-width="6" stroke-dasharray="226.2" stroke-dashoffset="196.8" stroke-linecap="round"/>
+          </svg>
+          <div class="center">
+            <span class="pct" style="font-size:20px;color:white;">12.9%</span>
+            <span class="pct-label" style="color:rgba(255,255,255,0.4);">完成</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:11px;opacity:0.5;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;">总目标</div>
+          <div style="font-family:var(--font-mono);font-size:28px;font-weight:700;letter-spacing:-1px;">¥140,000</div>
+          <div style="font-size:13px;opacity:0.6;margin-top:4px;">当前 ¥18,000 · 差额 ¥122,000</div>
+          <div style="font-size:11px;opacity:0.4;margin-top:2px;">预计 2028.05 达标</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Individual goals (editable) -->
+    <div class="goal-card" style="cursor:pointer;" onclick="openGoalModal('fixed','固定存款',100000,18000,'oklch(52% 0.14 155)')">
+      <div class="ring" style="width:60px;height:60px;">
+        <svg viewBox="0 0 60 60" width="60" height="60">
+          <circle class="track" cx="30" cy="30" r="25" fill="none" stroke-width="5"/>
+          <circle class="fill" cx="30" cy="30" r="25" fill="none" stroke="oklch(52% 0.14 155)" stroke-width="5" stroke-dasharray="157.1" stroke-dashoffset="128.8" stroke-linecap="round"/>
+        </svg>
+        <div class="center"><span class="pct" style="font-size:13px;">18%</span></div>
+      </div>
+      <div class="goal-info">
+        <div class="goal-name"><span class="dot" style="background:oklch(52% 0.14 155)"></span>固定存款 <span class="goal-edit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></span></div>
+        <div class="goal-amounts"><strong style="font-size:17px;">¥18,000</strong> <span style="color:var(--text-muted);">/ <span id="goal-target-fixed">¥100,000</span></span></div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">差额 ¥82,000 · 计划累计 ¥111,890</div>
+        <div class="goal-bar-track" style="margin-top:8px;"><div class="goal-bar-fill" style="width:18%;background:oklch(52% 0.14 155);"></div></div>
+      </div>
+    </div>
+
+    <div class="goal-card" style="cursor:pointer;" onclick="openGoalModal('travel','旅游基金',30000,0,'oklch(55% 0.12 250)')">
+      <div class="ring" style="width:60px;height:60px;">
+        <svg viewBox="0 0 60 60" width="60" height="60">
+          <circle class="track" cx="30" cy="30" r="25" fill="none" stroke-width="5"/>
+          <circle class="fill" cx="30" cy="30" r="25" fill="none" stroke="oklch(55% 0.12 250)" stroke-width="5" stroke-dasharray="157.1" stroke-dashoffset="157.1" stroke-linecap="round"/>
+        </svg>
+        <div class="center"><span class="pct" style="font-size:13px;">0%</span></div>
+      </div>
+      <div class="goal-info">
+        <div class="goal-name"><span class="dot" style="background:oklch(55% 0.12 250)"></span>旅游基金 <span class="goal-edit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></span></div>
+        <div class="goal-amounts"><strong style="font-size:17px;">¥0</strong> <span style="color:var(--text-muted);">/ <span id="goal-target-travel">¥30,000</span></span></div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">差额 ¥30,000 · 计划累计 ¥29,340</div>
+        <div class="goal-bar-track" style="margin-top:8px;"><div class="goal-bar-fill" style="width:0%;background:oklch(55% 0.12 250);"></div></div>
+      </div>
+    </div>
+
+    <div class="goal-card" style="cursor:pointer;" onclick="openGoalModal('flex','灵活备用金',10000,0,'oklch(65% 0.15 80)')">
+      <div class="ring" style="width:60px;height:60px;">
+        <svg viewBox="0 0 60 60" width="60" height="60">
+          <circle class="track" cx="30" cy="30" r="25" fill="none" stroke-width="5"/>
+          <circle class="fill" cx="30" cy="30" r="25" fill="none" stroke="oklch(65% 0.15 80)" stroke-width="5" stroke-dasharray="157.1" stroke-dashoffset="157.1" stroke-linecap="round"/>
+        </svg>
+        <div class="center"><span class="pct" style="font-size:13px;">0%</span></div>
+      </div>
+      <div class="goal-info">
+        <div class="goal-name"><span class="dot" style="background:oklch(65% 0.15 80)"></span>灵活备用金 <span class="goal-edit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></span></div>
+        <div class="goal-amounts"><strong style="font-size:17px;">¥0</strong> <span style="color:var(--text-muted);">/ <span id="goal-target-flex">¥10,000</span></span></div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">差额 ¥10,000 · 计划累计 ¥14,670</div>
+        <div class="goal-bar-track" style="margin-top:8px;"><div class="goal-bar-fill" style="width:0%;background:oklch(65% 0.15 80);"></div></div>
+      </div>
+    </div>
+
+    <!-- Allocation bar -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">分配比例</span></div>
+      <div style="display:flex;border-radius:6px;overflow:hidden;height:10px;margin-bottom:var(--sp-3);">
+        <div class="hbar-seg" style="flex:7;background:oklch(52% 0.14 155);"></div>
+        <div class="hbar-seg" style="flex:2;background:oklch(55% 0.12 250);"></div>
+        <div class="hbar-seg" style="flex:1;background:oklch(65% 0.15 80);"></div>
+      </div>
+      <div style="display:flex;gap:var(--sp-4);">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:8px;height:8px;border-radius:2px;background:oklch(52% 0.14 155);"></span>
+          <span style="font-size:12px;font-weight:500;">固定 70%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:8px;height:8px;border-radius:2px;background:oklch(55% 0.12 250);"></span>
+          <span style="font-size:12px;font-weight:500;">旅游 20%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="width:8px;height:8px;border-radius:2px;background:oklch(65% 0.15 80);"></span>
+          <span style="font-size:12px;font-weight:500;">灵活 10%</span>
+        </div>
+      </div>
+    </div>
+    </div><!-- .stagger -->
+
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- ====== PLAN ====== -->
+  <div class="screen" id="s-plan">
+    <div class="page-header">
+      <h1>月度规划</h1>
+      <p>2026.05 — 2028.06 · 共 26 个月</p>
+    </div>
+
+    <div class="tab-switch" id="plan-tab-switch">
+      <div class="tab-sw-item active" onclick="switchPlanView('plan')">计划视图</div>
+      <div class="tab-sw-item" onclick="switchPlanView('actual')">实际记录</div>
+    </div>
+
+    <!-- Plan View -->
+    <div id="plan-view-plan">
+
+    <!-- Planning period control -->
+    <div class="card" style="padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-3);">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:var(--sp-2);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span style="font-size:13px;color:var(--text-secondary);font-weight:500;">规划周期</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:var(--sp-2);">
+          <span style="font-family:var(--font-mono);font-size:13px;font-weight:600;" id="plan-period-start">2026.05</span>
+          <span style="color:var(--text-faint);font-size:12px;">—</span>
+          <span style="font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px;" id="plan-period-end" onclick="editPlanEnd(this)">2028.06</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stagger">
+    <!-- Month 1: May 2026 -->
+    <div class="month-card" data-expandable onclick="toggleMonthDetail(this, event)">
+      <div class="month-head">
+        <span class="month-label">2026年5月</span>
+        <span class="tag tag-green">正常</span>
+        <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">总收入</div><div class="val" style="color:var(--accent);">¥8,200</div></div>
+        <div class="month-stat"><div class="lbl">支出</div><div class="val">¥3,000</div></div>
+        <div class="month-stat"><div class="lbl">结余</div><div class="val" style="color:var(--accent);">¥5,200</div></div>
+        <div class="month-stat"><div class="lbl">存款率</div><div class="val">63.4%</div></div>
+      </div>
+      <div class="month-detail">
+        <div class="month-detail-inner">
+          <div class="month-detail-content">
+            <div class="detail-section">
+              <div class="detail-label">收入明细</div>
+              <div class="detail-row"><span class="label">月工资收入</span><span class="value">¥7,000</span></div>
+              <div class="detail-row"><span class="label">每月额外存款</span><span class="value">¥1,200</span></div>
+              <div class="detail-row"><span class="label">奖金收入</span><span class="value" style="color:var(--text-faint);">¥0</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">支出明细</div>
+              <div class="detail-row"><span class="label">预算支出</span><span class="value">¥3,000</span></div>
+              <div class="detail-row"><span class="label">特殊支出</span><span class="value" style="color:var(--text-faint);">¥0</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">存款分配</div>
+              <div class="detail-bar">
+                <div style="flex:70;background:oklch(52% 0.14 155);"></div>
+                <div style="flex:20;background:oklch(55% 0.12 250);"></div>
+                <div style="flex:10;background:oklch(65% 0.15 80);"></div>
+              </div>
+              <div class="detail-row" style="margin-top:6px;"><span class="label">🏠 固定存款 70%</span><span class="value">¥3,640</span></div>
+              <div class="detail-row"><span class="label">✈️ 旅游基金 20%</span><span class="value">¥1,040</span></div>
+              <div class="detail-row"><span class="label">🛡 灵活备用 10%</span><span class="value">¥520</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">累计</div>
+              <div class="detail-row"><span class="label">累计余额</span><span class="value" style="color:var(--accent);">¥12,900</span></div>
+              <div class="detail-row"><span class="label">起始存款</span><span class="value">¥7,700</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Month 2: Jun 2026 -->
+    <div class="month-card" data-expandable onclick="toggleMonthDetail(this, event)">
+      <div class="month-head">
+        <span class="month-label">2026年6月</span>
+        <span class="tag tag-orange">注意</span>
+        <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">总收入</div><div class="val">¥8,200</div></div>
+        <div class="month-stat"><div class="lbl">支出</div><div class="val">¥3,000</div></div>
+        <div class="month-stat"><div class="lbl">结余</div><div class="val">¥2,900</div></div>
+        <div class="month-stat"><div class="lbl">存款率</div><div class="val">35.4%</div></div>
+      </div>
+      <div class="month-alert" style="background:var(--warning-light);color:var(--warning);">
+        ⚠️ 特殊支出 ¥2,300 · 季度奖 ¥1,500 · 结余偏低
+      </div>
+      <div class="month-detail">
+        <div class="month-detail-inner">
+          <div class="month-detail-content">
+            <div class="detail-section">
+              <div class="detail-label">收入明细</div>
+              <div class="detail-row"><span class="label">月工资收入</span><span class="value">¥7,000</span></div>
+              <div class="detail-row"><span class="label">每月额外存款</span><span class="value">¥1,200</span></div>
+              <div class="detail-row"><span class="label">季度奖金</span><span class="value" style="color:var(--gold);">¥1,500</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">支出明细</div>
+              <div class="detail-row"><span class="label">预算支出</span><span class="value">¥3,000</span></div>
+              <div class="detail-row"><span class="label">特殊支出</span><span class="value" style="color:var(--warning);">¥2,300</span></div>
+              <div class="detail-row" style="font-size:10px;color:var(--text-faint);padding-left:8px;"><span class="label">└ 含车险/旅行等</span><span></span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">存款分配</div>
+              <div class="detail-bar">
+                <div style="flex:70;background:oklch(52% 0.14 155);"></div>
+                <div style="flex:20;background:oklch(55% 0.12 250);"></div>
+                <div style="flex:10;background:oklch(65% 0.15 80);"></div>
+              </div>
+              <div class="detail-row" style="margin-top:6px;"><span class="label">🏠 固定存款</span><span class="value">¥2,030</span></div>
+              <div class="detail-row"><span class="label">✈️ 旅游基金</span><span class="value">¥580</span></div>
+              <div class="detail-row"><span class="label">🛡 灵活备用</span><span class="value">¥290</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">累计</div>
+              <div class="detail-row"><span class="label">累计余额</span><span class="value">¥15,800</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Month 3: Aug 2026 -->
+    <div class="month-card" data-expandable onclick="toggleMonthDetail(this, event)">
+      <div class="month-head">
+        <span class="month-label">2026年8月</span>
+        <span class="tag tag-gold">🏆 奖金月</span>
+        <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">总收入</div><div class="val" style="color:var(--gold);">¥12,200</div></div>
+        <div class="month-stat"><div class="lbl">支出</div><div class="val">¥3,000</div></div>
+        <div class="month-stat"><div class="lbl">结余</div><div class="val" style="color:var(--accent);">¥7,700</div></div>
+        <div class="month-stat"><div class="lbl">存款率</div><div class="val">63.1%</div></div>
+      </div>
+      <div class="month-detail">
+        <div class="month-detail-inner">
+          <div class="month-detail-content">
+            <div class="detail-section">
+              <div class="detail-label">收入明细</div>
+              <div class="detail-row"><span class="label">月工资收入</span><span class="value">¥7,000</span></div>
+              <div class="detail-row"><span class="label">每月额外存款</span><span class="value">¥1,200</span></div>
+              <div class="detail-row"><span class="label">季度奖金</span><span class="value" style="color:var(--gold);">¥4,000</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">支出明细</div>
+              <div class="detail-row"><span class="label">预算支出</span><span class="value">¥3,000</span></div>
+              <div class="detail-row"><span class="label">特殊支出</span><span class="value" style="color:var(--warning);">¥1,500</span></div>
+              <div class="detail-row" style="font-size:10px;color:var(--text-faint);padding-left:8px;"><span class="label">└ 含季度保险等</span><span></span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">存款分配</div>
+              <div class="detail-bar">
+                <div style="flex:70;background:oklch(52% 0.14 155);"></div>
+                <div style="flex:20;background:oklch(55% 0.12 250);"></div>
+                <div style="flex:10;background:oklch(65% 0.15 80);"></div>
+              </div>
+              <div class="detail-row" style="margin-top:6px;"><span class="label">🏠 固定存款 70%</span><span class="value">¥5,390</span></div>
+              <div class="detail-row"><span class="label">✈️ 旅游基金 20%</span><span class="value">¥1,540</span></div>
+              <div class="detail-row"><span class="label">🛡 灵活备用 10%</span><span class="value">¥770</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">累计</div>
+              <div class="detail-row"><span class="label">累计余额</span><span class="value" style="color:var(--accent);">¥25,700</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Month 4: May 2028 (Goal) -->
+    <div class="month-card" data-expandable onclick="toggleMonthDetail(this, event)" style="border:2px solid var(--accent);">
+      <div class="month-head">
+        <span class="month-label">2028年5月</span>
+        <span class="tag tag-green">🎯 达标月</span>
+        <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">总收入</div><div class="val" style="color:var(--accent);">¥12,200</div></div>
+        <div class="month-stat"><div class="lbl">支出</div><div class="val">¥3,000</div></div>
+        <div class="month-stat"><div class="lbl">结余</div><div class="val" style="color:var(--accent);">¥9,200</div></div>
+        <div class="month-stat"><div class="lbl">累计</div><div class="val" style="color:var(--accent);">¥148,900</div></div>
+      </div>
+      <div class="month-alert" style="background:var(--accent-light);color:var(--accent);font-weight:600;">
+        ✅ 计划累计余额达到总目标 ¥140,000！
+      </div>
+      <div class="month-detail">
+        <div class="month-detail-inner">
+          <div class="month-detail-content">
+            <div class="detail-section">
+              <div class="detail-label">收入明细</div>
+              <div class="detail-row"><span class="label">月工资收入</span><span class="value">¥7,000</span></div>
+              <div class="detail-row"><span class="label">每月额外存款</span><span class="value">¥1,200</span></div>
+              <div class="detail-row"><span class="label">季度奖金</span><span class="value" style="color:var(--gold);">¥4,000</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">支出明细</div>
+              <div class="detail-row"><span class="label">预算支出</span><span class="value">¥3,000</span></div>
+              <div class="detail-row"><span class="label">特殊支出</span><span class="value" style="color:var(--text-faint);">¥0</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">存款分配</div>
+              <div class="detail-bar">
+                <div style="flex:70;background:oklch(52% 0.14 155);"></div>
+                <div style="flex:20;background:oklch(55% 0.12 250);"></div>
+                <div style="flex:10;background:oklch(65% 0.15 80);"></div>
+              </div>
+              <div class="detail-row" style="margin-top:6px;"><span class="label">🏠 固定存款 70%</span><span class="value">¥6,440</span></div>
+              <div class="detail-row"><span class="label">✈️ 旅游基金 20%</span><span class="value">¥1,840</span></div>
+              <div class="detail-row"><span class="label">🛡 灵活备用 10%</span><span class="value">¥920</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">累计</div>
+              <div class="detail-row"><span class="label">累计余额</span><span class="value" style="color:var(--accent);font-size:14px;">¥148,900</span></div>
+              <div class="detail-row"><span class="label">超出目标</span><span class="value" style="color:var(--accent);">+¥8,900</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- More months -->
+    <div class="month-card" data-expandable onclick="toggleMonthDetail(this, event)" style="opacity:0.85;">
+      <div class="month-head">
+        <span class="month-label">2026年9月</span>
+        <span class="tag tag-green">正常</span>
+        <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">总收入</div><div class="val">¥8,200</div></div>
+        <div class="month-stat"><div class="lbl">支出</div><div class="val">¥3,000</div></div>
+        <div class="month-stat"><div class="lbl">结余</div><div class="val">¥3,700</div></div>
+        <div class="month-stat"><div class="lbl">存款率</div><div class="val">45.1%</div></div>
+      </div>
+      <div class="month-detail">
+        <div class="month-detail-inner">
+          <div class="month-detail-content">
+            <div class="detail-section">
+              <div class="detail-label">收入明细</div>
+              <div class="detail-row"><span class="label">月工资收入</span><span class="value">¥7,000</span></div>
+              <div class="detail-row"><span class="label">每月额外存款</span><span class="value">¥1,200</span></div>
+              <div class="detail-row"><span class="label">奖金收入</span><span class="value" style="color:var(--text-faint);">¥0</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">支出明细</div>
+              <div class="detail-row"><span class="label">预算支出</span><span class="value">¥3,000</span></div>
+              <div class="detail-row"><span class="label">特殊支出</span><span class="value" style="color:var(--warning);">¥1,500</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">存款分配</div>
+              <div class="detail-bar">
+                <div style="flex:70;background:oklch(52% 0.14 155);"></div>
+                <div style="flex:20;background:oklch(55% 0.12 250);"></div>
+                <div style="flex:10;background:oklch(65% 0.15 80);"></div>
+              </div>
+              <div class="detail-row" style="margin-top:6px;"><span class="label">🏠 固定存款</span><span class="value">¥2,590</span></div>
+              <div class="detail-row"><span class="label">✈️ 旅游基金</span><span class="value">¥740</span></div>
+              <div class="detail-row"><span class="label">🛡 灵活备用</span><span class="value">¥370</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">累计</div>
+              <div class="detail-row"><span class="label">累计余额</span><span class="value">¥29,400</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="month-card" data-expandable onclick="toggleMonthDetail(this, event)" style="opacity:0.85;">
+      <div class="month-head">
+        <span class="month-label">2027年2月</span>
+        <span class="tag tag-gold">🏆 奖金月</span>
+        <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">总收入</div><div class="val" style="color:var(--gold);">¥12,200</div></div>
+        <div class="month-stat"><div class="lbl">支出</div><div class="val">¥3,000</div></div>
+        <div class="month-stat"><div class="lbl">结余</div><div class="val" style="color:var(--accent);">¥9,200</div></div>
+        <div class="month-stat"><div class="lbl">存款率</div><div class="val">75.4%</div></div>
+      </div>
+      <div class="month-detail">
+        <div class="month-detail-inner">
+          <div class="month-detail-content">
+            <div class="detail-section">
+              <div class="detail-label">收入明细</div>
+              <div class="detail-row"><span class="label">月工资收入</span><span class="value">¥7,000</span></div>
+              <div class="detail-row"><span class="label">每月额外存款</span><span class="value">¥1,200</span></div>
+              <div class="detail-row"><span class="label">季度奖金</span><span class="value" style="color:var(--gold);">¥4,000</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">支出明细</div>
+              <div class="detail-row"><span class="label">预算支出</span><span class="value">¥3,000</span></div>
+              <div class="detail-row"><span class="label">特殊支出</span><span class="value" style="color:var(--text-faint);">¥0</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">存款分配</div>
+              <div class="detail-bar">
+                <div style="flex:70;background:oklch(52% 0.14 155);"></div>
+                <div style="flex:20;background:oklch(55% 0.12 250);"></div>
+                <div style="flex:10;background:oklch(65% 0.15 80);"></div>
+              </div>
+              <div class="detail-row" style="margin-top:6px;"><span class="label">🏠 固定存款 70%</span><span class="value">¥6,440</span></div>
+              <div class="detail-row"><span class="label">✈️ 旅游基金 20%</span><span class="value">¥1,840</span></div>
+              <div class="detail-row"><span class="label">🛡 灵活备用 10%</span><span class="value">¥920</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">累计</div>
+              <div class="detail-row"><span class="label">累计余额</span><span class="value" style="color:var(--accent);">¥54,900</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-block" style="background:var(--surface-alt);color:var(--text-secondary);border:1.5px dashed var(--border);padding:14px;font-size:13px;font-weight:600;margin-top:var(--sp-2);" onclick="addMonthCard(this)">+ 添加下一个月</button>
+    <button class="btn btn-block" style="background:var(--accent-light);color:var(--accent);border:1.5px solid var(--accent-subtle);padding:14px;font-size:13px;font-weight:600;margin-top:var(--sp-2);" onclick="generateAllMonths(this)">生成全部</button>
+
+    </div><!-- .stagger -->
+    </div><!-- #plan-view-plan -->
+
+    <!-- Actual Record View -->
+    <div id="plan-view-actual" style="display:none;">
+    <div class="stagger">
+
+    <div class="info-row">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <span>每月填写实际存入，自动计算偏差和累计余额</span>
+    </div>
+
+    <!-- Month 1: May 2026 -->
+    <div class="month-card" style="border-left:3px solid var(--accent);" data-expandable onclick="toggleMonthDetail(this, event)">
+      <div class="month-head">
+        <span class="month-label">2026年5月</span>
+        <span class="tag tag-green">已记录</span>
+        <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">实际收入</div><div class="val"><span class="record-val" onclick="editRecordVal(this, 'income', event)">¥8,200</span></div></div>
+        <div class="month-stat"><div class="lbl">实际支出</div><div class="val"><span class="record-val" onclick="editRecordVal(this, 'expense', event)">¥3,000</span></div></div>
+        <div class="month-stat"><div class="lbl">实际存款</div><div class="val" style="color:var(--accent);">¥5,200</div></div>
+        <div class="month-stat"><div class="lbl">偏差</div><div class="val" style="color:var(--accent);">¥0</div></div>
+      </div>
+      <div class="month-detail">
+        <div class="month-detail-inner">
+          <div class="month-detail-content">
+            <div class="detail-section">
+              <div class="detail-label">存款分配（点击修改）</div>
+              <div class="detail-row"><span class="label">🏠 固定存款</span><span class="value"><span class="record-val" onclick="editRecordVal(this, 'fixed', event)">¥5,200</span></span></div>
+              <div class="detail-row"><span class="label">✈️ 旅游基金</span><span class="value"><span class="record-val" onclick="editRecordVal(this, 'travel', event)">¥0</span></span></div>
+              <div class="detail-row"><span class="label">🛡 灵活备用</span><span class="value"><span class="record-val" onclick="editRecordVal(this, 'flex', event)">¥0</span></span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">累计</div>
+              <div class="detail-row"><span class="label">实际累计余额</span><span class="value" style="color:var(--accent);">¥12,900</span></div>
+              <div class="detail-row"><span class="label">计划累计余额</span><span class="value">¥12,900</span></div>
+              <div class="detail-row"><span class="label">偏差</span><span class="value" style="color:var(--accent);">¥0</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">备注</div>
+              <div style="font-size:11px;color:var(--text-muted);padding:4px 0;">已从原表迁移：实际存款 5,000</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Month 2: Jun 2026 -->
+    <div class="month-card" style="border-left:3px solid var(--accent);" data-expandable onclick="toggleMonthDetail(this, event)">
+      <div class="month-head">
+        <span class="month-label">2026年6月</span>
+        <span class="tag tag-green">已记录</span>
+        <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">实际收入</div><div class="val"><span class="record-val" onclick="editRecordVal(this, 'income', event)">¥8,200</span></div></div>
+        <div class="month-stat"><div class="lbl">实际支出</div><div class="val"><span class="record-val" onclick="editRecordVal(this, 'expense', event)" style="color:var(--warning);">¥5,200</span></div></div>
+        <div class="month-stat"><div class="lbl">实际存款</div><div class="val" style="color:var(--accent);">¥3,000</div></div>
+        <div class="month-stat"><div class="lbl">偏差</div><div class="val" style="color:var(--accent);">¥0</div></div>
+      </div>
+      <div class="month-detail">
+        <div class="month-detail-inner">
+          <div class="month-detail-content">
+            <div class="detail-section">
+              <div class="detail-label">存款分配（点击修改）</div>
+              <div class="detail-row"><span class="label">🏠 固定存款</span><span class="value"><span class="record-val" onclick="editRecordVal(this, 'fixed', event)">¥2,900</span></span></div>
+              <div class="detail-row"><span class="label">✈️ 旅游基金</span><span class="value"><span class="record-val" onclick="editRecordVal(this, 'travel', event)">¥0</span></span></div>
+              <div class="detail-row"><span class="label">🛡 灵活备用</span><span class="value"><span class="record-val" onclick="editRecordVal(this, 'flex', event)">¥0</span></span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">累计</div>
+              <div class="detail-row"><span class="label">实际累计余额</span><span class="value" style="color:var(--accent);">¥15,800</span></div>
+              <div class="detail-row"><span class="label">计划累计余额</span><span class="value">¥15,800</span></div>
+              <div class="detail-row"><span class="label">偏差</span><span class="value" style="color:var(--accent);">¥0</span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">备注</div>
+              <div style="font-size:11px;color:var(--text-muted);padding:4px 0;">已从原表迁移：实际存款 3,000</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Month 3: Jul 2026 -->
+    <div class="month-card" style="border-left:3px solid var(--accent);" data-expandable onclick="toggleMonthDetail(this, event)">
+      <div class="month-head">
+        <span class="month-label">2026年7月</span>
+        <span class="tag tag-green">已记录</span>
+        <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">实际收入</div><div class="val"><span class="record-val" onclick="editRecordVal(this, 'income', event)">¥8,200</span></div></div>
+        <div class="month-stat"><div class="lbl">实际支出</div><div class="val"><span class="record-val" onclick="editRecordVal(this, 'expense', event)" style="color:var(--warning);">¥6,000</span></div></div>
+        <div class="month-stat"><div class="lbl">实际存款</div><div class="val" style="color:var(--accent);">¥2,200</div></div>
+        <div class="month-stat"><div class="lbl">偏差</div><div class="val" style="color:var(--accent);">¥0</div></div>
+      </div>
+      <div class="month-detail">
+        <div class="month-detail-inner">
+          <div class="month-detail-content">
+            <div class="detail-section">
+              <div class="detail-label">存款分配（点击修改）</div>
+              <div class="detail-row"><span class="label">🏠 固定存款</span><span class="value"><span class="record-val" onclick="editRecordVal(this, 'fixed', event)">¥2,200</span></span></div>
+              <div class="detail-row"><span class="label">✈️ 旅游基金</span><span class="value"><span class="record-val" onclick="editRecordVal(this, 'travel', event)">¥0</span></span></div>
+              <div class="detail-row"><span class="label">🛡 灵活备用</span><span class="value"><span class="record-val" onclick="editRecordVal(this, 'flex', event)">¥0</span></span></div>
+            </div>
+            <div class="detail-section">
+              <div class="detail-label">累计</div>
+              <div class="detail-row"><span class="label">实际累计余额</span><span class="value" style="color:var(--accent);">¥18,000</span></div>
+              <div class="detail-row"><span class="label">计划累计余额</span><span class="value">¥18,000</span></div>
+              <div class="detail-row"><span class="label">偏差</span><span class="value" style="color:var(--accent);">¥0</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Not recorded months -->
+    <div class="month-card" style="border-left:3px solid var(--border);opacity:0.7;">
+      <div class="month-head">
+        <span class="month-label">2026年8月</span>
+        <span class="tag tag-orange">待记录</span>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">实际收入</div><div class="val" style="color:var(--text-faint);">—</div></div>
+        <div class="month-stat"><div class="lbl">实际支出</div><div class="val" style="color:var(--text-faint);">—</div></div>
+        <div class="month-stat"><div class="lbl">实际存款</div><div class="val" style="color:var(--text-faint);">—</div></div>
+        <div class="month-stat"><div class="lbl">偏差</div><div class="val" style="color:var(--text-faint);">—</div></div>
+      </div>
+      <div style="margin-top:var(--sp-3);padding:8px 12px;background:var(--warning-light);border-radius:var(--r-sm);font-size:11px;color:var(--warning);font-weight:500;">
+        ⚠️ 计划累计 ¥25,700 · 实际累计 ¥18,000 · 偏差 -¥7,700
+      </div>
+    </div>
+
+    <div class="month-card" style="border-left:3px solid var(--border);opacity:0.5;">
+      <div class="month-head">
+        <span class="month-label">2026年9月</span>
+        <span class="tag" style="background:var(--border-subtle);color:var(--text-faint);">未到</span>
+      </div>
+      <div class="month-grid">
+        <div class="month-stat"><div class="lbl">实际收入</div><div class="val" style="color:var(--text-faint);">—</div></div>
+        <div class="month-stat"><div class="lbl">实际支出</div><div class="val" style="color:var(--text-faint);">—</div></div>
+        <div class="month-stat"><div class="lbl">实际存款</div><div class="val" style="color:var(--text-faint);">—</div></div>
+        <div class="month-stat"><div class="lbl">偏差</div><div class="val" style="color:var(--text-faint);">—</div></div>
+      </div>
+    </div>
+
+    <div class="month-card" style="border-left:3px solid var(--border);opacity:0.5;cursor:default;">
+      <div class="month-head">
+        <span class="month-label">2026年10月 — 2028年6月</span>
+      </div>
+      <div style="text-align:center;padding:var(--sp-3);color:var(--text-faint);font-size:12px;">
+        共 22 个月待记录
+      </div>
+    </div>
+
+    <button class="btn btn-block" style="background:var(--surface-alt);color:var(--text-secondary);border:1.5px dashed var(--border);padding:14px;font-size:13px;font-weight:600;margin-top:var(--sp-2);" onclick="showToast('💡 请先完成当月记录后再添加')">+ 记录下一个月</button>
+
+    <!-- Cumulative summary -->
+    <div class="card" style="background:var(--accent);color:white;border-color:transparent;">
+      <div style="font-size:13px;opacity:0.7;margin-bottom:var(--sp-3);">累计汇总（截至 2026年7月）</div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+        <span style="font-size:13px;opacity:0.6;">实际累计余额</span>
+        <span style="font-family:var(--font-mono);font-size:22px;font-weight:700;">¥18,000</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+        <span style="font-size:13px;opacity:0.6;">计划累计余额</span>
+        <span style="font-family:var(--font-mono);font-size:16px;font-weight:600;opacity:0.8;">¥18,000</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding-top:8px;border-top:1px solid rgba(255,255,255,0.15);">
+        <span style="font-size:13px;font-weight:600;">总偏差</span>
+        <span style="font-family:var(--font-mono);font-size:18px;font-weight:700;">¥0</span>
+      </div>
+    </div>
+
+    </div><!-- .stagger -->
+    </div><!-- #plan-view-actual -->
+
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- ====== RECORD (form) ====== -->
+  <div class="screen" id="s-record">
+    <div class="page-header">
+      <h1>记一笔</h1>
+      <p>记录每月实际收支</p>
+    </div>
+
+    <!-- Month Selector -->
+    <div class="month-selector">
+      <div class="month-sel-btn" onclick="changeRecordMonth(-1)">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="month-sel-current">
+        <div class="year" id="rec-sel-year">2026年</div>
+        <div class="month" id="rec-sel-month">7月</div>
+      </div>
+      <div class="month-sel-btn" onclick="changeRecordMonth(1)">
+        <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+
+    <div class="stagger">
+    <!-- Income -->
+    <div class="form-card">
+      <div class="form-title">📥 本月收入</div>
+      <div class="form-group">
+        <div class="form-label">实际工资收入</div>
+        <input class="input-sim rec-input" id="rec-salary" type="text" value="7,000" placeholder="输入实际工资">
+      </div>
+      <div class="form-group">
+        <div class="form-label">奖金 / 其他收入</div>
+        <input class="input-sim rec-input" id="rec-bonus" type="text" value="1,200" placeholder="输入额外收入">
+      </div>
+      <div id="rec-income-alert" style="padding:10px 14px;background:var(--accent-light);border-radius:var(--r-sm);font-size:13px;font-weight:600;color:var(--accent);">
+        本月总收入 ¥8,200
+      </div>
+    </div>
+
+    <!-- Expense -->
+    <div class="form-card">
+      <div class="form-title">📤 本月支出</div>
+      <div class="form-group">
+        <div class="form-label">实际总支出</div>
+        <input class="input-sim rec-input" id="rec-expense" type="text" value="6,000" placeholder="输入实际支出">
+      </div>
+      <div id="rec-expense-alert" style="padding:10px 14px;background:var(--warning-light);border-radius:var(--r-sm);font-size:13px;font-weight:600;color:var(--warning);">
+        ⚠️ 超出预算 ¥3,000 · 预算 ¥3,000
+      </div>
+    </div>
+
+    <!-- Savings allocation -->
+    <div class="form-card">
+      <div class="form-title">💰 存款分配</div>
+      <div id="rec-alloc-hint" style="font-size:11px;color:var(--text-muted);margin-bottom:var(--sp-3);">按设置页分配比例自动计算，可手动修改</div>
+      <div class="form-grid">
+        <div class="form-mini">
+          <div class="lbl">固定存款</div>
+          <input class="input-sim rec-input" id="rec-fixed" type="text" value="2,200" style="text-align:center;padding:8px;font-size:14px;">
+        </div>
+        <div class="form-mini">
+          <div class="lbl">旅游基金</div>
+          <input class="input-sim rec-input" id="rec-travel" type="text" value="" placeholder="0" style="text-align:center;padding:8px;font-size:14px;">
+        </div>
+        <div class="form-mini">
+          <div class="lbl">灵活备用</div>
+          <input class="input-sim rec-input" id="rec-flex" type="text" value="" placeholder="0" style="text-align:center;padding:8px;font-size:14px;">
+        </div>
+      </div>
+      <div style="margin-top:var(--sp-4);padding:var(--sp-3) var(--sp-4);background:var(--surface-alt);border-radius:var(--r-sm);">
+        <div class="summary-row" style="border:none;padding:6px 0;">
+          <span class="summary-label">实际存款</span>
+          <span class="summary-value" id="rec-total-save">¥2,200</span>
+        </div>
+        <div class="summary-row" style="border:none;padding:6px 0;">
+          <span class="summary-label">计划存款</span>
+          <span class="summary-value" id="rec-plan-save">¥2,200</span>
+        </div>
+        <div class="summary-row" style="padding:8px 0;border-top:1px solid var(--border-subtle);">
+          <span style="font-size:13px;font-weight:700;">偏差</span>
+          <span style="font-family:var(--font-mono);font-size:15px;font-weight:700;color:var(--accent);" id="rec-deviation">¥0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cumulative -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">累计数据</span>
+        <span class="tag" id="rec-cum-tag">持平</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">实际累计余额</span>
+        <span class="summary-value" id="rec-cum-actual">¥18,000</span>
+      </div>
+      <div class="summary-row">
+        <span class="summary-label">计划累计余额</span>
+        <span class="summary-value" id="rec-cum-plan">¥18,000</span>
+      </div>
+      <div class="summary-row">
+        <span style="font-size:13px;font-weight:700;">累计偏差</span>
+        <span style="font-family:var(--font-mono);font-size:15px;font-weight:700;color:var(--accent);" id="rec-cum-dev">¥0</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-block" id="rec-save-btn" onclick="saveRecord()" style="margin-top:var(--sp-2);">保存本月记录</button
+    </div><!-- .stagger -->
+
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- ====== SETTINGS ====== -->
+  <div class="screen" id="s-settings">
+    <div class="page-header">
+      <h1>基本设置</h1>
+      <p>修改后所有数据自动联动</p>
+    </div>
+
+    <div class="stagger">
+    <div class="stepper">
+      <div class="step-node done">✓</div>
+      <div class="step-link done"></div>
+      <div class="step-node done">✓</div>
+      <div class="step-link done"></div>
+      <div class="step-node active">3</div>
+      <div class="step-link"></div>
+      <div class="step-node">4</div>
+    </div>
+
+    <!-- Period -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">📅 规划周期</span></div>
+      <div class="input-row">
+        <span class="input-label">开始月份</span>
+        <input class="input-sim input-field" type="text" value="2026-05">
+      </div>
+      <div class="input-row" style="margin-bottom:0;">
+        <span class="input-label">结束月份</span>
+        <input class="input-sim input-field" type="text" value="2028-06">
+      </div>
+    </div>
+
+    <!-- Income -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">💵 收入设置</span></div>
+      <div class="input-row">
+        <span class="input-label">月工资</span>
+        <input class="input-sim input-field" type="text" value="7,000">
+        <span class="input-unit">元</span>
+      </div>
+      <div class="input-row" style="margin-bottom:var(--sp-3);">
+        <span class="input-label">额外存款</span>
+        <input class="input-sim input-field" type="text" value="1,200">
+        <span class="input-unit">元/月</span>
+      </div>
+      <div class="info-row" style="margin-bottom:0;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        <span>修改月工资后，月度规划的收入、结余、达标月份会自动更新</span>
+      </div>
+    </div>
+
+    <!-- Goals -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">🎯 储蓄目标</span></div>
+      <div class="input-row">
+        <span class="input-label" style="display:flex;align-items:center;gap:6px;">
+          <span style="width:8px;height:8px;border-radius:50%;background:oklch(52% 0.14 155);display:inline-block;"></span>固定存款
+        </span>
+        <input class="input-sim input-field" type="text" value="100,000">
+        <span class="input-unit">元</span>
+      </div>
+      <div class="input-row">
+        <span class="input-label" style="display:flex;align-items:center;gap:6px;">
+          <span style="width:8px;height:8px;border-radius:50%;background:oklch(55% 0.12 250);display:inline-block;"></span>旅游基金
+        </span>
+        <input class="input-sim input-field" type="text" value="30,000">
+        <span class="input-unit">元</span>
+      </div>
+      <div class="input-row" style="margin-bottom:var(--sp-3);">
+        <span class="input-label" style="display:flex;align-items:center;gap:6px;">
+          <span style="width:8px;height:8px;border-radius:50%;background:oklch(65% 0.15 80);display:inline-block;"></span>灵活备用
+        </span>
+        <input class="input-sim input-field" type="text" value="10,000">
+        <span class="input-unit">元</span>
+      </div>
+      <div style="padding:10px 14px;background:var(--surface-alt);border-radius:var(--r-sm);display:flex;justify-content:space-between;font-size:13px;">
+        <span style="color:var(--text-muted);">目标总额</span>
+        <span style="font-family:var(--font-mono);font-weight:700;">¥140,000</span>
+      </div>
+    </div>
+
+    <!-- Allocation -->
+    <div class="card">
+      <div class="card-header"><span class="card-title">📊 分配比例</span></div>
+      <div class="slider-row">
+        <span class="slider-label">固定存款</span>
+        <div class="slider-track">
+          <div class="slider-fill" style="width:70%;background:oklch(52% 0.14 155);"></div>
+          <div class="slider-thumb" style="left:70%;border-color:oklch(52% 0.14 155);"></div>
+        </div>
+        <span class="slider-val" style="color:oklch(52% 0.14 155);">70%</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">旅游基金</span>
+        <div class="slider-track">
+          <div class="slider-fill" style="width:20%;background:oklch(55% 0.12 250);"></div>
+          <div class="slider-thumb" style="left:20%;border-color:oklch(55% 0.12 250);"></div>
+        </div>
+        <span class="slider-val" style="color:oklch(55% 0.12 250);">20%</span>
+      </div>
+      <div class="slider-row" style="margin-bottom:0;">
+        <span class="slider-label">灵活备用</span>
+        <div class="slider-track">
+          <div class="slider-fill" style="width:10%;background:oklch(65% 0.15 80);"></div>
+          <div class="slider-thumb" style="left:10%;border-color:oklch(65% 0.15 80);"></div>
+        </div>
+        <span class="slider-val" style="color:oklch(65% 0.15 80);">10%</span>
+      </div>
+    </div>
+
+    <!-- Growth -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📈 增长假设</span>
+        <span class="tag tag-blue">高级</span>
+      </div>
+      <div class="slider-row">
+        <span class="slider-label">工资年增长</span>
+        <div class="slider-track">
+          <div class="slider-fill" style="width:0%;background:var(--accent);"></div>
+          <div class="slider-thumb" style="left:0%;"></div>
+        </div>
+        <span class="slider-val">0%</span>
+      </div>
+      <div class="slider-row" style="margin-bottom:0;">
+        <span class="slider-label">支出年增长</span>
+        <div class="slider-track">
+          <div class="slider-fill" style="width:0%;background:var(--warning);"></div>
+          <div class="slider-thumb" style="left:0%;border-color:var(--warning);"></div>
+        </div>
+        <span class="slider-val">0%</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-block" onclick="refreshDashboard();showToast('✓ 设置已保存，数据已联动更新')" style="margin-top:var(--sp-2);">保存设置</button>
+
+    <!-- Theme toggle -->
+    <div class="theme-toggle" onclick="toggleTheme()">
+      <span class="label">深色模式</span>
+      <span class="icon" id="theme-icon">🌙</span>
+    </div>
+
+    <!-- Export data -->
+    <div class="card" style="cursor:pointer;" onclick="exportData()">
+      <div style="display:flex;align-items:center;gap:var(--sp-3);">
+        <div style="width:40px;height:40px;border-radius:var(--r-sm);background:var(--blue-light);display:flex;align-items:center;justify-content:center;font-size:18px;">📤</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;">导出数据</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">复制所有规划数据到剪贴板</div>
+        </div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+
+    <!-- Reset data -->
+    <div class="card" style="cursor:pointer;" onclick="resetData()">
+      <div style="display:flex;align-items:center;gap:var(--sp-3);">
+        <div style="width:40px;height:40px;border-radius:var(--r-sm);background:var(--danger-light);display:flex;align-items:center;justify-content:center;font-size:18px;">🗑️</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;">重置所有数据</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">清除所有已录入数据，恢复默认</div>
+        </div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+
+    <!-- Bonus entry -->
+    <div class="card" style="cursor:pointer;margin-top:var(--sp-3);" onclick="switchTab('bonus')">
+      <div style="display:flex;align-items:center;gap:var(--sp-3);">
+        <div style="width:40px;height:40px;border-radius:var(--r-sm);background:var(--gold-light);display:flex;align-items:center;justify-content:center;font-size:20px;">🏆</div>
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;">奖金管理</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">季度奖 ¥37,500 · 年终奖待设置</div>
+        </div>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg>
+      </div>
+    </div>
+
+    </div><!-- .stagger -->
+
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- ====== BONUS ====== -->
+  <div class="screen" id="s-bonus">
+    <div class="page-header with-back">
+      <div class="back-btn" onclick="switchTab('settings')">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <div class="header-text">
+        <h1>奖金管理</h1>
+        <p>季度奖 + 年终奖 · 自动计入月度规划</p>
+      </div>
+    </div>
+
+    <div class="stagger">
+    <div class="card" style="padding:0;">
+      <div style="padding:var(--sp-5) var(--sp-5) 0;display:flex;justify-content:space-between;align-items:center;">
+        <span class="card-title">季度奖 · 9 笔</span>
+        <span style="font-family:var(--font-mono);font-size:14px;font-weight:600;color:var(--gold);">¥37,500</span>
+      </div>
+      <div style="padding:0 var(--sp-5) var(--sp-3);">
+        <div class="tl-item">
+          <div class="tl-dot" style="background:var(--gold-light);color:var(--gold);">Q2</div>
+          <div class="tl-content">
+            <div class="tl-title tl-title-editable" onclick="editBonusMonth(this)">2026年6月</div>
+            <div class="tl-sub">来自原表 · 已填金额</div>
+            <div class="tl-amount tl-amount-editable" style="color:var(--gold);" onclick="editBonusAmount(this)">¥1,500</div>
+            <div style="display:flex;gap:4px;margin-top:6px;">
+              <span class="tag tag-green tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">固定 100%</span>
+            </div>
+          </div>
+          <div class="tl-delete" onclick="deleteBonusItem(this)" title="删除">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot" style="background:var(--gold-light);color:var(--gold);">Q3</div>
+          <div class="tl-content">
+            <div class="tl-title tl-title-editable" onclick="editBonusMonth(this)">2026年8月</div>
+            <div class="tl-sub">按原计划 · 额外收入</div>
+            <div class="tl-amount tl-amount-editable" style="color:var(--gold);" onclick="editBonusAmount(this)">¥4,000</div>
+            <div style="display:flex;gap:4px;margin-top:6px;">
+              <span class="tag tag-green tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">固定 70%</span>
+              <span class="tag tag-blue tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">旅游 20%</span>
+              <span class="tag tag-gold tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">灵活 10%</span>
+            </div>
+          </div>
+          <div class="tl-delete" onclick="deleteBonusItem(this)" title="删除">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot" style="background:var(--warning-light);color:var(--warning);">Q4</div>
+          <div class="tl-content">
+            <div class="tl-title tl-title-editable" onclick="editBonusMonth(this)">2026年11月</div>
+            <div class="tl-sub">⚠️ 有车险支出，需关注结余</div>
+            <div class="tl-amount tl-amount-editable" style="color:var(--gold);" onclick="editBonusAmount(this)">¥4,000</div>
+            <div style="display:flex;gap:4px;margin-top:6px;">
+              <span class="tag tag-green tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">固定 70%</span>
+              <span class="tag tag-blue tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">旅游 20%</span>
+              <span class="tag tag-gold tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">灵活 10%</span>
+            </div>
+          </div>
+          <div class="tl-delete" onclick="deleteBonusItem(this)" title="删除">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </div>
+        </div>
+
+        <div class="tl-item">
+          <div class="tl-dot" style="background:var(--gold-light);color:var(--gold);">Q1</div>
+          <div class="tl-content">
+            <div class="tl-title tl-title-editable" onclick="editBonusMonth(this)">2027年2月</div>
+            <div class="tl-amount tl-amount-editable" style="color:var(--gold);" onclick="editBonusAmount(this)">¥4,000</div>
+            <div style="display:flex;gap:4px;margin-top:6px;">
+              <span class="tag tag-green tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">固定 70%</span>
+              <span class="tag tag-blue tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">旅游 20%</span>
+              <span class="tag tag-gold tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">灵活 10%</span>
+            </div>
+          </div>
+          <div class="tl-delete" onclick="deleteBonusItem(this)" title="删除">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </div>
+        </div>
+
+        <div class="add-bonus-btn" onclick="addBonusItem()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          添加奖金
+        </div>
+      </div>
+    </div>
+
+    <!-- Year-end bonus -->
+    <div class="card" id="year-end-bonus-card">
+      <div class="card-header">
+        <span class="card-title">年终奖</span>
+        <button class="btn btn-ghost" style="padding:5px 12px;font-size:12px;" onclick="addYearEndBonus()">+ 添加</button>
+      </div>
+      <div id="year-end-bonus-list"></div>
+      <div class="empty-state" id="year-end-empty" style="padding:var(--sp-5) var(--sp-3);">
+        <div class="icon">🏆</div>
+        <div class="title">暂未设置年终奖</div>
+        <div class="desc">点击上方「+ 添加」设置年终奖</div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="card" style="background:var(--surface-alt);">
+      <div class="summary-row"><span class="summary-label">奖金总额</span><span class="summary-value">¥37,500</span></div>
+      <div class="summary-row"><span class="summary-label">→ 固定存款</span><span class="summary-value" style="color:oklch(52% 0.14 155);">¥26,250</span></div>
+      <div class="summary-row"><span class="summary-label">→ 旅游基金</span><span class="summary-value" style="color:oklch(55% 0.12 250);">¥7,500</span></div>
+      <div class="summary-row"><span class="summary-label">→ 灵活备用</span><span class="summary-value" style="color:oklch(65% 0.15 80);">¥3,750</span></div>
+    </div>
+    </div><!-- .stagger -->
+
+    <div style="height:16px;"></div>
+  </div>
+
+  <!-- ====== TAB BAR ====== -->
+  <div class="tab-bar" style="display:flex;height:82px;min-height:82px;flex-shrink:0;background:var(--surface);border-top:1px solid var(--border-subtle);align-items:flex-start;padding-top:10px;position:relative;z-index:50;">
+    <div class="tab-item active" onclick="switchTab('dash')" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;">
+      <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:1.7;"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+      <span style="font-size:10px;font-weight:700;color:var(--accent);display:block;">总览</span>
+    </div>
+    <div class="tab-item" onclick="switchTab('budget')" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;">
+      <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--text-faint);fill:none;stroke-width:1.7;"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
+      <span style="font-size:10px;font-weight:500;color:var(--text-faint);display:block;">预算</span>
+    </div>
+    <div class="tab-item" onclick="switchTab('record')" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;">
+      <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--text-faint);fill:none;stroke-width:1.7;"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      <span style="font-size:10px;font-weight:500;color:var(--text-faint);display:block;">记一笔</span>
+    </div>
+    <div class="tab-item" onclick="switchTab('plan')" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;">
+      <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--text-faint);fill:none;stroke-width:1.7;"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span style="font-size:10px;font-weight:500;color:var(--text-faint);display:block;">规划</span>
+    </div>
+    <div class="tab-item" onclick="switchTab('settings')" style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;">
+      <svg viewBox="0 0 24 24" style="width:24px;height:24px;stroke:var(--text-faint);fill:none;stroke-width:1.7;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span style="font-size:10px;font-weight:500;color:var(--text-faint);display:block;">设置</span>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Plan Period Edit Modal -->
+  <div class="modal-overlay" id="planModal" role="dialog" aria-label="设置规划周期">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        设置规划周期
+      </div>
+      <div style="display:flex;gap:var(--sp-3);margin-bottom:var(--sp-4);">
+        <div style="flex:1;">
+          <div class="form-label" style="margin-bottom:6px;">开始年份</div>
+          <select class="input-sim" id="plan-start-year" style="font-family:var(--font-mono);">
+            <option value="2025">2025</option><option value="2026" selected>2026</option><option value="2027">2027</option><option value="2028">2028</option>
+          </select>
+        </div>
+        <div style="flex:1;">
+          <div class="form-label" style="margin-bottom:6px;">开始月份</div>
+          <select class="input-sim" id="plan-start-month" style="font-family:var(--font-mono);">
+            <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5" selected>5月</option><option value="6">6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;gap:var(--sp-3);margin-bottom:var(--sp-4);">
+        <div style="flex:1;">
+          <div class="form-label" style="margin-bottom:6px;">结束年份</div>
+          <select class="input-sim" id="plan-end-year" style="font-family:var(--font-mono);">
+            <option value="2026">2026</option><option value="2027">2027</option><option value="2028" selected>2028</option><option value="2029">2029</option><option value="2030">2030</option>
+          </select>
+        </div>
+        <div style="flex:1;">
+          <div class="form-label" style="margin-bottom:6px;">结束月份</div>
+          <select class="input-sim" id="plan-end-month" style="font-family:var(--font-mono);">
+            <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option><option value="4">4月</option><option value="5">5月</option><option value="6" selected>6月</option><option value="7">7月</option><option value="8">8月</option><option value="9">9月</option><option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+          </select>
+        </div>
+      </div>
+      <div id="plan-period-preview" style="text-align:center;padding:var(--sp-3);background:var(--accent-light);border-radius:var(--r-sm);font-family:var(--font-mono);font-size:14px;font-weight:600;color:var(--accent);margin-bottom:var(--sp-5);">
+        2026.05 — 2028.06 · 共 25 个月
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-cancel" onclick="closePlanModal()">取消</button>
+        <button class="btn btn-primary" onclick="savePlanPeriod()">应用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Goal Edit Modal -->
+  <div class="modal-overlay" id="goalModal" role="dialog" aria-label="编辑目标金额">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="modalTitle">
+        <span class="dot" style="width:10px;height:10px;border-radius:50%;" id="modalDot"></span>
+        编辑目标
+      </div>
+      <div style="margin-bottom:var(--sp-4);">
+        <div class="form-label" style="text-align:center;margin-bottom:var(--sp-2);">目标金额</div>
+        <input class="modal-input" id="modalInput" type="text" inputmode="numeric" placeholder="0">
+        <div class="modal-hint" id="modalHint">当前进度 ¥0 · 修改后自动重算</div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-cancel" onclick="closeGoalModal()">取消</button>
+        <button class="btn btn-primary" onclick="saveGoal()">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== TAB NAVIGATION ===== */
+function switchTab(name) {
+  const map = {
+    dash: 's-dash',
+    budget: 's-budget',
+    goals: 's-goals',
+    plan: 's-plan',
+    record: 's-record',
+    settings: 's-settings',
+    bonus: 's-bonus'
+  };
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(map[name]);
+  if (el) {
+    el.classList.add('active');
+    el.scrollTop = 0;
+    el.querySelectorAll('.stagger > *').forEach((child, i) => {
+      child.style.animation = 'none';
+      child.offsetHeight;
+      child.style.animation = `staggerIn 0.4s cubic-bezier(0.16,1,0.3,1) ${i * 0.03}s forwards`;
+    });
+  }
+  const tabs = ['dash', 'budget', 'record', 'plan', 'settings'];
+  document.querySelectorAll('.tab-item').forEach((t, i) => {
+    t.classList.toggle('active', tabs[i] === name);
+  });
+  if (name === 'plan') switchPlanView('plan');
+}
+
+/* ===== PLAN VIEW SWITCH ===== */
+function switchPlanView(view) {
+  const planView = document.getElementById('plan-view-plan');
+  const actualView = document.getElementById('plan-view-actual');
+  const tabItems = document.querySelectorAll('#plan-tab-switch .tab-sw-item');
+  if (view === 'plan') {
+    planView.style.display = 'block';
+    actualView.style.display = 'none';
+    tabItems[0].classList.add('active');
+    tabItems[1].classList.remove('active');
+  } else {
+    planView.style.display = 'none';
+    actualView.style.display = 'block';
+    tabItems[0].classList.remove('active');
+    tabItems[1].classList.add('active');
+    actualView.querySelectorAll('.stagger > *').forEach((child, i) => {
+      child.style.animation = 'none';
+      child.offsetHeight;
+      child.style.animation = `staggerIn 0.4s cubic-bezier(0.16,1,0.3,1) ${i * 0.03}s forwards`;
+    });
+  }
+}
+
+/* ===== TOAST ===== */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ===== GOAL EDIT MODAL ===== */
+let currentGoal = null;
+
+function openGoalModal(id, name, target, current, color) {
+  currentGoal = { id, name, target, current, color };
+  const modal = document.getElementById('goalModal');
+  const input = document.getElementById('modalInput');
+  const title = document.getElementById('modalTitle');
+  const dot = document.getElementById('modalDot');
+  const hint = document.getElementById('modalHint');
+
+  title.innerHTML = '';
+  const dotSpan = document.createElement('span');
+  dotSpan.className = 'dot';
+  dotSpan.style.cssText = `width:10px;height:10px;border-radius:50%;background:${color};display:inline-block;`;
+  title.appendChild(dotSpan);
+  title.appendChild(document.createTextNode(' ' + name));
+
+  input.value = target.toLocaleString();
+  hint.textContent = `当前进度 ¥${current.toLocaleString()} · 修改后自动重算`;
+
+  modal.classList.add('show');
+  setTimeout(() => { input.focus(); input.select(); }, 350);
+}
+
+function closeGoalModal() {
+  document.getElementById('goalModal').classList.remove('show');
+  currentGoal = null;
+}
+
+function saveGoal() {
+  if (!currentGoal) return;
+  const input = document.getElementById('modalInput');
+  const raw = input.value.replace(/[^\d]/g, '');
+  const newTarget = parseInt(raw) || 0;
+
+  // Update the displayed target on goals page
+  const targetEl = document.getElementById('goal-target-' + currentGoal.id);
+  if (targetEl) targetEl.textContent = '¥' + newTarget.toLocaleString();
+
+  closeGoalModal();
+  showToast(`✓ ${currentGoal.name}目标已更新为 ¥${newTarget.toLocaleString()}`);
+  refreshDashboard();
+}
+
+// Close modal on overlay click
+document.getElementById('goalModal').addEventListener('click', function(e) {
+  if (e.target === this) closeGoalModal();
+});
+
+// Format input as user types
+document.getElementById('modalInput').addEventListener('input', function() {
+  const raw = this.value.replace(/[^\d]/g, '');
+  if (raw) this.value = parseInt(raw).toLocaleString();
+});
+
+/* ===== INTERACTIVE SLIDERS ===== */
+function initSliders() {
+  document.querySelectorAll('.slider-row').forEach(row => {
+    const track = row.querySelector('.slider-track');
+    const thumb = row.querySelector('.slider-thumb');
+    const fill = row.querySelector('.slider-fill');
+    const valEl = row.querySelector('.slider-val');
+    if (!track || !thumb || !fill || !valEl) return;
+
+    let isDragging = false;
+
+    function updateFromX(clientX) {
+      const rect = track.getBoundingClientRect();
+      let pct = (clientX - rect.left) / rect.width;
+      pct = Math.max(0, Math.min(1, pct));
+      const pctVal = Math.round(pct * 100);
+
+      fill.style.width = pctVal + '%';
+      thumb.style.left = pctVal + '%';
+      valEl.textContent = pctVal + '%';
+
+      // Enforce allocation linking
+      enforceAllocation(row, pctVal);
+    }
+
+    // Mouse
+    track.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      thumb.classList.add('dragging');
+      updateFromX(e.clientX);
+    });
+    thumb.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      thumb.classList.add('dragging');
+      e.preventDefault();
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      updateFromX(e.clientX);
+    });
+    document.addEventListener('mouseup', () => {
+      if (isDragging) { isDragging = false; thumb.classList.remove('dragging'); }
+    });
+
+    // Touch
+    thumb.addEventListener('touchstart', (e) => {
+      isDragging = true;
+      thumb.classList.add('dragging');
+      e.preventDefault();
+    }, { passive: false });
+    track.addEventListener('touchstart', (e) => {
+      isDragging = true;
+      thumb.classList.add('dragging');
+      updateFromX(e.touches[0].clientX);
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (!isDragging) return;
+      updateFromX(e.touches[0].clientX);
+    }, { passive: true });
+    document.addEventListener('touchend', () => {
+      if (isDragging) { isDragging = false; thumb.classList.remove('dragging'); }
+    });
+  });
+}
+
+/* ===== ALLOCATION LINKING (always sum to 100%) ===== */
+function enforceAllocation(changedRow, newVal) {
+  const allocCard = changedRow.closest('.card');
+  if (!allocCard) return;
+  const title = allocCard.querySelector('.card-title');
+  if (!title || !title.textContent.includes('分配比例')) return;
+
+  const rows = Array.from(allocCard.querySelectorAll('.slider-row'));
+  if (rows.length !== 3) return;
+
+  const changedIdx = rows.indexOf(changedRow);
+  if (changedIdx === -1) return;
+
+  // Read current values
+  const vals = rows.map(r => parseInt(r.querySelector('.slider-val').textContent) || 0);
+  vals[changedIdx] = newVal;
+
+  // Clamp: the changed slider can use at most 100%
+  vals[changedIdx] = Math.min(100, Math.max(0, vals[changedIdx]));
+
+  const remaining = 100 - vals[changedIdx];
+  const others = [0, 1, 2].filter(i => i !== changedIdx);
+  const otherA = vals[others[0]];
+  const otherB = vals[others[1]];
+  const otherSum = otherA + otherB;
+
+  if (otherSum === 0) {
+    // Split remaining equally
+    vals[others[0]] = Math.round(remaining / 2);
+    vals[others[1]] = remaining - vals[others[0]];
+  } else {
+    // Distribute remaining proportionally to current values
+    vals[others[0]] = Math.round(remaining * otherA / otherSum);
+    vals[others[1]] = remaining - vals[others[0]];
+  }
+
+  // Safety clamp
+  vals.forEach((v, i) => { vals[i] = Math.max(0, Math.min(100, v)); });
+  // Fix rounding drift
+  const drift = 100 - vals.reduce((a, b) => a + b, 0);
+  vals[others[0]] = Math.max(0, vals[others[0]] + drift);
+
+  // Apply
+  rows.forEach((r, i) => {
+    r.querySelector('.slider-fill').style.width = vals[i] + '%';
+    r.querySelector('.slider-thumb').style.left = vals[i] + '%';
+    r.querySelector('.slider-val').textContent = vals[i] + '%';
+  });
+}
+
+/* ===== MONTH CARD EXPAND/COLLAPSE ===== */
+function toggleMonthDetail(card, ev) {
+  // Don't toggle if clicking on an editable element inside
+  if (ev) {
+    const target = ev.target;
+    if (target.closest('.record-val') || target.closest('.cell-edit') || target.tagName === 'INPUT') return;
+  }
+  const wasExpanded = card.classList.contains('expanded');
+  // Collapse all others in the same view
+  const parent = card.parentElement;
+  parent.querySelectorAll('.month-card.expanded').forEach(c => {
+    if (c !== card) c.classList.remove('expanded');
+  });
+  // Toggle this one
+  card.classList.toggle('expanded', !wasExpanded);
+  // Scroll into view if expanding
+  if (!wasExpanded) {
+    setTimeout(() => {
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 100);
+  }
+}
+
+/* ===== RECORD FORM LINKAGE ===== */
+function getRecordInputs() {
+  return {
+    salary: parseInt((document.getElementById('rec-salary')?.value || '0').replace(/[^\d]/g, '')) || 0,
+    bonus: parseInt((document.getElementById('rec-bonus')?.value || '0').replace(/[^\d]/g, '')) || 0,
+    expense: parseInt((document.getElementById('rec-expense')?.value || '0').replace(/[^\d]/g, '')) || 0,
+    fixed: parseInt((document.getElementById('rec-fixed')?.value || '0').replace(/[^\d]/g, '')) || 0,
+    travel: parseInt((document.getElementById('rec-travel')?.value || '0').replace(/[^\d]/g, '')) || 0,
+    flex: parseInt((document.getElementById('rec-flex')?.value || '0').replace(/[^\d]/g, '')) || 0,
+  };
+}
+
+function updateRecordForm() {
+  const r = getRecordInputs();
+  const income = r.salary + r.bonus;
+  const totalSave = r.fixed + r.travel + r.flex;
+
+  // Income alert
+  const incAlert = document.getElementById('rec-income-alert');
+  if (incAlert) incAlert.textContent = `本月总收入 ¥${income.toLocaleString()}`;
+
+  // Expense alert
+  const expAlert = document.getElementById('rec-expense-alert');
+  if (expAlert) {
+    const settingsInputs = document.querySelectorAll('#s-settings .input-sim');
+    let budgetTotal = 0;
+    document.querySelectorAll('#s-budget .cell-edit').forEach(c => {
+      budgetTotal += parseInt(c.textContent.replace(/[^\d]/g, '')) || 0;
+    });
+    const diff = r.expense - budgetTotal;
+    if (diff > 0) {
+      expAlert.style.background = 'var(--warning-light)';
+      expAlert.style.color = 'var(--warning)';
+      expAlert.textContent = `⚠️ 超出预算 ¥${diff.toLocaleString()} · 预算 ¥${budgetTotal.toLocaleString()}`;
+    } else {
+      expAlert.style.background = 'var(--accent-light)';
+      expAlert.style.color = 'var(--accent)';
+      expAlert.textContent = `✓ 低于预算 ¥${Math.abs(diff).toLocaleString()} · 预算 ¥${budgetTotal.toLocaleString()}`;
+    }
+  }
+
+  // Savings summary
+  const planSave = income - r.expense;
+  const deviation = totalSave - planSave;
+  setEl('rec-total-save', '¥' + totalSave.toLocaleString());
+  setEl('rec-plan-save', '¥' + planSave.toLocaleString());
+  const devEl = document.getElementById('rec-deviation');
+  if (devEl) {
+    devEl.textContent = (deviation >= 0 ? '¥' : '-¥') + Math.abs(deviation).toLocaleString();
+    devEl.style.color = deviation >= 0 ? 'var(--accent)' : 'var(--danger)';
+  }
+
+  // Allocation hint
+  const allocPcts = getAllocationPcts();
+  const hint = document.getElementById('rec-alloc-hint');
+  if (hint) hint.textContent = `按设置页比例自动分配：固定 ${allocPcts.fixed}% / 旅游 ${allocPcts.travel}% / 灵活 ${allocPcts.flex}%`;
+}
+
+function getAllocationPcts() {
+  const rows = document.querySelectorAll('#s-settings .slider-row');
+  let fixed = 70, travel = 20, flex = 10;
+  if (rows.length >= 3) {
+    fixed = parseInt(rows[0].querySelector('.slider-val')?.textContent) || 70;
+    travel = parseInt(rows[1].querySelector('.slider-val')?.textContent) || 20;
+    flex = parseInt(rows[2].querySelector('.slider-val')?.textContent) || 10;
+  }
+  return { fixed, travel, flex };
+}
+
+function autoAllocateSavings() {
+  const r = getRecordInputs();
+  const income = r.salary + r.bonus;
+  const available = income - r.expense;
+  if (available <= 0) return;
+  const pcts = getAllocationPcts();
+  const fixedEl = document.getElementById('rec-fixed');
+  const travelEl = document.getElementById('rec-travel');
+  const flexEl = document.getElementById('rec-flex');
+  // Only auto-fill if fields are empty or zero
+  const currentTotal = r.fixed + r.travel + r.flex;
+  if (currentTotal === 0 || confirm('按设置页比例重新分配存款？')) {
+    if (fixedEl) fixedEl.value = Math.round(available * pcts.fixed / 100).toLocaleString();
+    if (travelEl) travelEl.value = Math.round(available * pcts.travel / 100).toLocaleString();
+    if (flexEl) flexEl.value = Math.round(available * pcts.flex / 100).toLocaleString();
+    updateRecordForm();
+  }
+}
+
+function saveRecord() {
+  const r = getRecordInputs();
+  const income = r.salary + r.bonus;
+  const totalSave = r.fixed + r.travel + r.flex;
+  const planSave = income - r.expense;
+
+  // Update actual-record view's current month
+  const actualCards = document.querySelectorAll('#plan-view-actual .month-card[data-expandable]');
+  if (actualCards.length > 0) {
+    // Find the card for current month or the first unrecorded one
+    let targetCard = null;
+    actualCards.forEach(c => {
+      const tag = c.querySelector('.tag');
+      if (tag && tag.textContent === '待记录') targetCard = c;
+    });
+    if (!targetCard) targetCard = actualCards[actualCards.length - 1];
+
+    if (targetCard) {
+      const stats = targetCard.querySelectorAll('.month-stat .val');
+      if (stats[0]) { stats[0].textContent = '¥' + income.toLocaleString(); stats[0].style.color = ''; }
+      if (stats[1]) { stats[1].textContent = '¥' + r.expense.toLocaleString(); stats[1].style.color = r.expense > planSave ? 'var(--warning)' : ''; }
+      if (stats[2]) { stats[2].textContent = '¥' + totalSave.toLocaleString(); stats[2].style.color = 'var(--accent)'; }
+      if (stats[3]) {
+        const dev = totalSave - planSave;
+        stats[3].textContent = (dev >= 0 ? '¥' : '-¥') + Math.abs(dev).toLocaleString();
+        stats[3].style.color = dev >= 0 ? 'var(--accent)' : 'var(--danger)';
+      }
+      // Update tag
+      const tag = targetCard.querySelector('.tag');
+      if (tag) { tag.textContent = '已记录'; tag.className = 'tag tag-green'; }
+    }
+  }
+
+  // Update cumulative
+  const cumActual = document.getElementById('rec-cum-actual');
+  if (cumActual) cumActual.textContent = '¥' + (18000 + totalSave).toLocaleString();
+
+  refreshDashboard();
+  showToast(`✓ 已保存 ${currentRecMonth.y}年${currentRecMonth.m}月记录`);
+}
+
+/* ===== RECORD MONTH SELECTOR ===== */
+const recordMonthData = {
+  '2026-5': { income: 8200, expense: 3000, fixed: 5200, travel: 0, flex: 0, status: 'recorded' },
+  '2026-6': { income: 8200, expense: 5200, fixed: 2900, travel: 0, flex: 0, status: 'recorded' },
+  '2026-7': { income: 8200, expense: 6000, fixed: 2200, travel: 0, flex: 0, status: 'current' },
+  '2026-8': { income: null, expense: null, fixed: null, travel: null, flex: null, status: 'future' },
+};
+let currentRecMonth = { y: 2026, m: 7 };
+
+function changeRecordMonth(delta) {
+  currentRecMonth.m += delta;
+  if (currentRecMonth.m < 1) { currentRecMonth.m = 12; currentRecMonth.y--; }
+  if (currentRecMonth.m > 12) { currentRecMonth.m = 1; currentRecMonth.y++; }
+  if (currentRecMonth.y < 2026 || (currentRecMonth.y === 2026 && currentRecMonth.m < 5)) {
+    currentRecMonth = { y: 2026, m: 5 };
+  }
+  if (currentRecMonth.y > 2028 || (currentRecMonth.y === 2028 && currentRecMonth.m > 6)) {
+    currentRecMonth = { y: 2028, m: 6 };
+  }
+  updateRecordPage();
+}
+
+function updateRecordPage() {
+  const key = `${currentRecMonth.y}-${currentRecMonth.m}`;
+  const data = recordMonthData[key];
+  const yearEl = document.getElementById('rec-sel-year');
+  const monthEl = document.getElementById('rec-sel-month');
+  yearEl.textContent = currentRecMonth.y + '年';
+  monthEl.textContent = currentRecMonth.m + '月';
+
+  // Update form values
+  const inputs = document.querySelectorAll('#s-record .form-card .input-sim');
+  if (data && data.income !== null) {
+    inputs[0].value = data.income.toLocaleString();
+    inputs[1].value = data.expense.toLocaleString();
+    inputs[2].value = data.fixed ? data.fixed.toLocaleString() : '';
+    inputs[3].value = data.travel ? data.travel.toLocaleString() : '';
+    inputs[4].value = data.flex ? data.flex.toLocaleString() : '';
+  } else {
+    inputs.forEach(inp => inp.value = '');
+  }
+  // Trigger recalc
+  updateRecordTotals();
+}
+
+function updateRecordTotals() {
+  const inputs = document.querySelectorAll('#s-record .form-card .input-sim');
+  const income = parseInt(inputs[0].value.replace(/[^\d]/g, '')) || 0;
+  const bonus = parseInt(inputs[1].value.replace(/[^\d]/g, '')) || 0;
+  const expense = parseInt(inputs[2]?.value.replace(/[^\d]/g, '')) || 0;
+  const fixed = parseInt(inputs[2].value.replace(/[^\d]/g, '')) || 0;
+  const travel = parseInt(inputs[3].value.replace(/[^\d]/g, '')) || 0;
+  const flex = parseInt(inputs[4].value.replace(/[^\d]/g, '')) || 0;
+  const totalIncome = income + bonus;
+  const totalSaved = fixed + travel + flex;
+  // Update displays if they exist
+  const totalIncomeEl = document.querySelector('#s-record .accent-light');
+  if (totalIncomeEl) totalIncomeEl.textContent = `本月总收入 ¥${totalIncome.toLocaleString()}`;
+}
+
+// Attach input listeners for real-time recalc
+document.addEventListener('DOMContentLoaded', () => {
+  const inputs = document.querySelectorAll('#s-record .form-card .input-sim');
+  inputs.forEach(inp => {
+    inp.addEventListener('input', () => {
+      const raw = inp.value.replace(/[^\d]/g, '');
+      if (raw) inp.value = parseInt(raw).toLocaleString();
+    });
+  });
+});
+
+/* ===== RECORD VALUE INLINE EDIT ===== */
+function editRecordVal(el, type, ev) {
+  if (ev) ev.stopPropagation();
+  if (el.classList.contains('editing')) return;
+  const current = el.textContent.replace(/[^\d]/g, '');
+  const origColor = el.style.color;
+  el.classList.add('editing');
+  el.innerHTML = `<input type="text" inputmode="numeric" value="${current}" />`;
+  const input = el.querySelector('input');
+  input.focus();
+  input.select();
+
+  function finish() {
+    const raw = input.value.replace(/[^\d]/g, '');
+    const val = parseInt(raw) || 0;
+    el.classList.remove('editing');
+    el.textContent = '¥' + val.toLocaleString();
+    if (origColor) el.style.color = origColor;
+    showToast(`✓ 已更新`);
+  }
+
+  input.addEventListener('blur', finish);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = current; input.blur(); }
+  });
+}
+
+/* ===== GENERATE ALL MONTHS ===== */
+function generateAllMonths(btn) {
+  const stagger = btn.closest('.stagger');
+  if (!stagger) return;
+  const addBtn = stagger.querySelector('button[onclick*="addMonthCard"]');
+  if (!addBtn) return;
+  let count = 0;
+
+  while (true) {
+    const y = nextMonth.y;
+    const m = nextMonth.m;
+    if (y > planEnd.y || (y === planEnd.y && m > planEnd.m)) break;
+    addMonthCard(addBtn);
+    count++;
+    if (count > 120) break;
+  }
+
+  if (count > 0) {
+    showToast(`✓ 已生成 ${count} 个月`);
+    btn.disabled = true;
+    btn.style.opacity = '0.4';
+    btn.textContent = '已全部生成';
+  } else {
+    showToast('没有更多月份需要生成');
+  }
+}
+
+/* ===== PLAN END MONTH EDITOR ===== */
+let planStart = { y: 2026, m: 5 };
+let planEnd = { y: 2028, m: 6 };
+
+function editPlanEnd(el) {
+  const modal = document.getElementById('planModal');
+  document.getElementById('plan-start-year').value = planStart.y;
+  document.getElementById('plan-start-month').value = planStart.m;
+  document.getElementById('plan-end-year').value = planEnd.y;
+  document.getElementById('plan-end-month').value = planEnd.m;
+  updatePlanPreview();
+  modal.classList.add('show');
+}
+
+function closePlanModal() {
+  document.getElementById('planModal').classList.remove('show');
+}
+
+function updatePlanPreview() {
+  const sy = parseInt(document.getElementById('plan-start-year').value);
+  const sm = parseInt(document.getElementById('plan-start-month').value);
+  const ey = parseInt(document.getElementById('plan-end-year').value);
+  const em = parseInt(document.getElementById('plan-end-month').value);
+  const months = (ey - sy) * 12 + (em - sm + 1);
+  const preview = document.getElementById('plan-period-preview');
+  if (months <= 0) {
+    preview.textContent = '结束月份需晚于开始月份';
+    preview.style.color = 'var(--danger)';
+    preview.style.background = 'var(--danger-light)';
+  } else {
+    preview.textContent = `${sy}.${String(sm).padStart(2,'0')} — ${ey}.${String(em).padStart(2,'0')} · 共 ${months} 个月`;
+    preview.style.color = 'var(--accent)';
+    preview.style.background = 'var(--accent-light)';
+  }
+}
+
+function savePlanPeriod() {
+  const sy = parseInt(document.getElementById('plan-start-year').value);
+  const sm = parseInt(document.getElementById('plan-start-month').value);
+  const ey = parseInt(document.getElementById('plan-end-year').value);
+  const em = parseInt(document.getElementById('plan-end-month').value);
+  const months = (ey - sy) * 12 + (em - sm + 1);
+  if (months <= 0) { showToast('结束月份需晚于开始月份'); return; }
+  if (months > 120) { showToast('规划周期最长 10 年'); return; }
+
+  planStart = { y: sy, m: sm };
+  planEnd = { y: ey, m: em };
+
+  // Update display
+  document.getElementById('plan-period-start').textContent = `${sy}.${String(sm).padStart(2,'0')}`;
+  document.getElementById('plan-period-end').textContent = `${ey}.${String(em).padStart(2,'0')}`;
+
+  // Reset and regenerate
+  nextMonth = { y: sy, m: sm };
+  const stagger = document.querySelector('#plan-view-plan .stagger');
+  // Remove old generated cards (keep the first 6 original ones)
+  const cards = stagger.querySelectorAll('.month-card');
+  cards.forEach((c, i) => { if (i >= 6) c.remove(); });
+  // Remove old add buttons
+  stagger.querySelectorAll('button').forEach(b => b.remove());
+  // Re-add buttons
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn btn-block';
+  addBtn.style.cssText = 'background:var(--surface-alt);color:var(--text-secondary);border:1.5px dashed var(--border);padding:14px;font-size:13px;font-weight:600;margin-top:var(--sp-2);';
+  addBtn.textContent = '+ 添加下一个月';
+  addBtn.onclick = function() { addMonthCard(this); };
+  stagger.appendChild(addBtn);
+
+  const genBtn = document.createElement('button');
+  genBtn.className = 'btn btn-block';
+  genBtn.style.cssText = 'background:var(--accent-light);color:var(--accent);border:1.px solid var(--accent-subtle);padding:14px;font-size:13px;font-weight:600;margin-top:var(--sp-2);';
+  genBtn.textContent = '生成全部';
+  genBtn.onclick = function() { generateAllMonths(this); };
+  stagger.appendChild(genBtn);
+
+  closePlanModal();
+  showToast(`✓ 规划周期已更新 · 共 ${months} 个月`);
+}
+
+// Listen to select changes for live preview
+document.addEventListener('DOMContentLoaded', () => {
+  ['plan-start-year','plan-start-month','plan-end-year','plan-end-month'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', updatePlanPreview);
+  });
+  // Close plan modal on overlay click
+  document.getElementById('planModal').addEventListener('click', function(e) {
+    if (e.target === this) closePlanModal();
+  });
+});
+
+function generateMonthLabel(y, m) {
+  return `${y}年${m}月`;
+}
+
+function isBonusMonth(m) {
+  return [2, 5, 8, 11].includes(m);
+}
+
+/* ===== DELETE EXPENSE ===== */
+function deleteExpense(btn) {
+  const item = btn.closest('.list-item');
+  if (!item) return;
+  const name = item.querySelector('.list-label')?.textContent || '';
+  item.style.transition = 'opacity 0.2s, transform 0.2s';
+  item.style.opacity = '0';
+  item.style.transform = 'translateX(20px)';
+  setTimeout(() => {
+    item.remove();
+    updateBudgetTotal();
+    showToast(`✓ 已删除「${name}」`);
+  }, 200);
+}
+
+/* ===== QUICK ADD PRESET ===== */
+function quickAddExpense(icon, name, amount) {
+  // Find the non-essentials card's list container
+  const cards = document.querySelectorAll('#s-budget .card');
+  let targetCard = null;
+  cards.forEach(c => {
+    const title = c.querySelector('.card-title');
+    if (title && title.textContent.includes('非刚需')) targetCard = c;
+  });
+  if (!targetCard) return;
+  const container = targetCard.querySelector('div[style*="padding:0 var"]') || targetCard.querySelector('div:nth-child(2)');
+  if (!container) return;
+
+  // Check if already added
+  const existing = container.querySelectorAll('.list-label');
+  for (const el of existing) {
+    if (el.textContent === name) { showToast('该类别已存在'); return; }
+  }
+
+  const item = document.createElement('div');
+  item.className = 'list-item';
+  item.style.cssText = 'animation:fadeIn 0.2s ease-out;';
+  item.innerHTML = `
+    <div class="list-icon" style="background:var(--surface-alt);">${icon}</div>
+    <div class="list-content"><div class="list-label">${name}</div><div class="list-sub">快速添加</div></div>
+    <div class="cell-edit" onclick="editCell(this, event)">¥${amount.toLocaleString()}</div>
+    <div class="delete-expense" onclick="deleteExpense(this)" title="删除" style="opacity:1;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+  `;
+  container.appendChild(item);
+
+  // Mark chip as selected
+  const chips = document.querySelectorAll('.preset-chip');
+  chips.forEach(c => { if (c.textContent.includes(name)) c.classList.add('selected'); });
+
+  updateBudgetTotal();
+  showToast(`✓ 已添加「${name}」`);
+}
+
+/* ===== ADD EXPENSE ITEM ===== */
+function addExpenseItem(btn) {
+  // Find the nearest card container
+  const card = btn.closest('.card');
+  if (!card) return;
+  // Insert before the add button's parent card, after the last list card
+  const allCards = document.querySelectorAll('#s-budget .card');
+  let nonEssCard = null;
+  allCards.forEach(c => {
+    const title = c.querySelector('.card-title');
+    if (title && title.textContent.includes('非刚需')) nonEssCard = c;
+  });
+  if (!nonEssCard) return;
+  const container = nonEssCard.querySelector('div[style*="padding:0 var"]') || nonEssCard;
+
+  const icons = ['🛒','📦','🎯','💡','🔧','🎵','📚','✈️','🏋️','🎬'];
+  const icon = icons[Math.floor(Math.random() * icons.length)];
+
+  const row = document.createElement('div');
+  row.className = 'list-item budget-new-item';
+  row.style.cssText = 'padding:var(--sp-3) 0;gap:var(--sp-3);';
+  row.innerHTML = `
+    <div class="list-icon" style="background:var(--surface-alt);width:40px;height:40px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">${icon}</div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:4px;min-width:0;">
+      <input type="text" placeholder="类别名称" style="border:none;border-bottom:1.5px solid var(--border);padding:4px 0;font-size:14px;font-family:var(--font-body);outline:none;background:transparent;width:100%;">
+    </div>
+    <input type="text" inputmode="numeric" placeholder="¥0" style="width:70px;border:none;border-bottom:1.5px solid var(--border);padding:4px 0;font-size:13px;font-family:var(--font-mono);font-weight:600;text-align:right;outline:none;background:transparent;">
+    <div style="display:flex;gap:2px;flex-shrink:0;">
+      <div onclick="this.closest('.list-item').remove();updateBudgetTotal();" style="cursor:pointer;padding:4px;border-radius:4px;color:var(--text-faint);" title="取消"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+      <div onclick="confirmExpenseItem(this)" style="cursor:pointer;padding:4px;border-radius:4px;color:var(--accent);" title="确认"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+    </div>
+  `;
+  container.appendChild(row);
+  row.querySelector('input').focus();
+
+  // Format amount on input
+  const amtInput = row.querySelectorAll('input')[1];
+  if (amtInput) {
+    amtInput.addEventListener('input', () => {
+      const raw = amtInput.value.replace(/[^\d]/g, '');
+      if (raw) amtInput.value = parseInt(raw).toLocaleString();
+    });
+  }
+  // Enter to confirm
+  row.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') confirmExpenseItem(row.querySelector('[title="确认"]'));
+      if (e.key === 'Escape') { row.remove(); updateBudgetTotal(); }
+    });
+  });
+}
+
+function confirmExpenseItem(btn) {
+  const row = btn.closest('.budget-new-item, .list-item');
+  if (!row) return;
+  const inputs = row.querySelectorAll('input');
+  const name = inputs[0]?.value.trim() || '';
+  const amount = (inputs[1]?.value || '').replace(/[^\d]/g, '');
+  if (!name) { inputs[0]?.focus(); return; }
+  const val = parseInt(amount) || 0;
+  const icon = row.querySelector('.list-icon')?.textContent || '📦';
+
+  const item = document.createElement('div');
+  item.className = 'list-item';
+  item.style.cssText = 'animation:fadeIn 0.2s ease-out;';
+  item.innerHTML = `
+    <div class="list-icon" style="background:var(--surface-alt);">${icon}</div>
+    <div class="list-content"><div class="list-label">${name}</div><div class="list-sub">自定义类别</div></div>
+    <div class="cell-edit" onclick="editCell(this, event)">¥${val.toLocaleString()}</div>
+    <div class="delete-expense" onclick="deleteExpense(this)" title="删除" style="opacity:1;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+  `;
+  row.replaceWith(item);
+  updateBudgetTotal();
+  showToast(`✓ 已添加「${name}」`);
+}
+
+/* ===== BONUS AMOUNT EDIT ===== */
+function editBonusAmount(el) {
+  if (el.classList.contains('editing')) return;
+  const current = el.textContent.replace(/[^\d]/g, '');
+  const origColor = el.style.color;
+  el.classList.add('editing');
+  el.innerHTML = `<input type="text" inputmode="numeric" value="${current}" />`;
+  const input = el.querySelector('input');
+  input.focus();
+  input.select();
+
+  input.addEventListener('input', () => {
+    const raw = input.value.replace(/[^\d]/g, '');
+    if (raw) input.value = parseInt(raw).toLocaleString();
+  });
+
+  function finish() {
+    const raw = input.value.replace(/[^\d]/g, '');
+    const val = parseInt(raw) || 0;
+    el.classList.remove('editing');
+    el.textContent = '¥' + val.toLocaleString();
+    if (origColor) el.style.color = origColor;
+    updateBonusTotal();
+    showToast('✓ 奖金金额已更新');
+  }
+
+  input.addEventListener('blur', finish);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = current; input.blur(); }
+  });
+}
+
+function editBonusAlloc(el) {
+  const current = parseInt(el.textContent.replace(/[^\d]/g, '')) || 0;
+  const newPct = prompt('输入分配百分比 (0-100)', current);
+  if (newPct === null) return;
+  const pct = Math.max(0, Math.min(100, parseInt(newPct) || 0));
+  const label = el.textContent.replace(/\d+%/, pct + '%');
+  el.textContent = label;
+  showToast(`✓ 分配比例已更新为 ${pct}%`);
+}
+
+/* ===== BONUS MONTH EDIT ===== */
+function editBonusMonth(el) {
+  if (el.querySelector('select')) return; // already editing
+  const current = el.textContent;
+  const match = current.match(/(\d{4})年(\d{1,2})月/);
+  if (!match) return;
+  const curY = parseInt(match[1]);
+  const curM = parseInt(match[2]);
+
+  // Replace text with inline select
+  const sel = document.createElement('select');
+  sel.style.cssText = 'font-family:var(--font-display);font-size:15px;font-weight:700;border:1.5px solid var(--gold);border-radius:6px;padding:2px 4px;background:var(--gold-light);outline:none;cursor:pointer;';
+  for (let y = 2025; y <= 2030; y++) {
+    for (let m = 1; m <= 12; m++) {
+      const opt = document.createElement('option');
+      opt.value = `${y}-${m}`;
+      opt.textContent = `${y}年${m}月`;
+      if (y === curY && m === curM) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+  el.textContent = '';
+  el.appendChild(sel);
+  sel.focus();
+
+  function finish() {
+    const parts = sel.value.split('-');
+    const newLabel = `${parts[0]}年${parseInt(parts[1])}月`;
+    el.textContent = newLabel;
+    updateBonusTotal();
+    showToast(`✓ 发放月份已改为 ${newLabel}`);
+  }
+  sel.addEventListener('change', finish);
+  sel.addEventListener('blur', finish);
+  sel.addEventListener('keydown', e => { if (e.key === 'Escape') { el.textContent = current; } });
+}
+
+function deleteBonusItem(btn) {
+  const item = btn.closest('.tl-item');
+  if (!item) return;
+  const name = item.querySelector('.tl-title')?.textContent || '';
+  item.style.transition = 'opacity 0.2s, transform 0.2s';
+  item.style.opacity = '0';
+  item.style.transform = 'translateX(20px)';
+  setTimeout(() => {
+    item.remove();
+    updateBonusTotal();
+    showToast(`✓ 已删除 ${name}`);
+  }, 200);
+}
+
+function addBonusItem() {
+  const container = document.querySelector('#s-bonus .card > div:last-child');
+  if (!container) return;
+
+  // Find the add button
+  const addBtn = container.querySelector('.add-bonus-btn');
+
+  const item = document.createElement('div');
+  item.className = 'tl-item';
+  item.style.opacity = '0';
+  item.style.transform = 'translateY(10px)';
+  item.innerHTML = `
+    <div class="tl-dot" style="background:var(--gold-light);color:var(--gold);">新</div>
+    <div class="tl-content">
+      <div class="tl-title tl-title-editable" onclick="editBonusMonth(this)">2026年1月</div>
+      <div class="tl-sub">点击月份可修改</div>
+      <div class="tl-amount tl-amount-editable" style="color:var(--gold);" onclick="editBonusAmount(this)">¥0</div>
+      <div style="display:flex;gap:4px;margin-top:6px;">
+        <span class="tag tag-green tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">固定 70%</span>
+        <span class="tag tag-blue tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">旅游 20%</span>
+        <span class="tag tag-gold tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">灵活 10%</span>
+      </div>
+    </div>
+    <div class="tl-delete" onclick="deleteBonusItem(this)" title="删除" style="opacity:1;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </div>
+  `;
+
+  if (addBtn) {
+    container.insertBefore(item, addBtn);
+  } else {
+    container.appendChild(item);
+  }
+
+  requestAnimationFrame(() => {
+    item.style.transition = 'opacity 0.2s, transform 0.2s';
+    item.style.opacity = '1';
+    item.style.transform = 'translateY(0)';
+  });
+
+  // Auto-edit the month
+  setTimeout(() => {
+    editBonusMonth(item.querySelector('.tl-title'));
+  }, 300);
+}
+
+/* ===== YEAR-END BONUS ===== */
+let yearEndBonuses = [];
+
+function addYearEndBonus() {
+  const list = document.getElementById('year-end-bonus-list');
+  const empty = document.getElementById('year-end-empty');
+  if (empty) empty.style.display = 'none';
+
+  const year = 2026 + yearEndBonuses.length;
+  const entry = { year: year, month: 1, amount: 0, fixed: 70, travel: 20, flex: 10 };
+  yearEndBonuses.push(entry);
+  const idx = yearEndBonuses.length - 1;
+
+  const item = document.createElement('div');
+  item.className = 'tl-item';
+  item.style.cssText = 'opacity:0;transform:translateY(8px);';
+  item.dataset.idx = idx;
+  item.innerHTML = `
+    <div class="tl-dot" style="background:var(--gold-light);color:var(--gold);">🏆</div>
+    <div class="tl-content">
+      <div class="tl-title tl-title-editable" onclick="editYearEndTitle(this, ${idx})" style="cursor:pointer;">${year}年年终奖</div>
+      <div class="tl-sub" style="cursor:pointer;" onclick="editYearEndMonth(this, ${idx})">发放月份：${year + 1}年1月 ▾</div>
+      <div class="tl-amount tl-amount-editable" style="color:var(--gold);" onclick="editYearEndAmount(this, ${idx})">¥0</div>
+      <div style="display:flex;gap:4px;margin-top:6px;">
+        <span class="tag tag-green tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">固定 70%</span>
+        <span class="tag tag-blue tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">旅游 20%</span>
+        <span class="tag tag-gold tl-alloc-editable" style="font-size:10px;padding:2px 7px;" onclick="editBonusAlloc(this)">灵活 10%</span>
+      </div>
+    </div>
+    <div class="tl-delete" onclick="deleteYearEndBonus(this, ${idx})" title="删除" style="opacity:1;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </div>
+  `;
+  list.appendChild(item);
+  requestAnimationFrame(() => {
+    item.style.transition = 'opacity 0.2s, transform 0.2s';
+    item.style.opacity = '1';
+    item.style.transform = 'translateY(0)';
+  });
+  showToast(`✓ 已添加 ${year}年年终奖 · 点击可修改`);
+}
+
+function editYearEndTitle(el, idx) {
+  if (el.querySelector('input')) return;
+  const current = el.textContent;
+  const match = current.match(/(\d{4})/);
+  const curYear = match ? parseInt(match[1]) : 2026;
+  const origText = el.textContent;
+
+  el.innerHTML = `<input type="text" value="${current}" style="font-family:var(--font-display);font-size:15px;font-weight:700;border:1.5px solid var(--gold);border-radius:6px;padding:2px 6px;width:140px;outline:none;background:var(--gold-light);">`;
+  const input = el.querySelector('input');
+  input.focus();
+  input.select();
+
+  function finish() {
+    const val = input.value.trim() || origText;
+    el.textContent = val;
+    // Try to extract year
+    const ym = val.match(/(\d{4})/);
+    if (ym && yearEndBonuses[idx]) yearEndBonuses[idx].year = parseInt(ym[1]);
+    showToast('✓ 已更新');
+  }
+  input.addEventListener('blur', finish);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') input.blur();
+    if (e.key === 'Escape') { el.textContent = origText; }
+  });
+}
+
+function editYearEndMonth(el, idx) {
+  if (el.querySelector('select')) return;
+  const current = el.textContent;
+  const match = current.match(/(\d{4})年(\d{1,2})月/);
+  if (!match) return;
+  const curY = parseInt(match[1]);
+  const curM = parseInt(match[2]);
+
+  const sel = document.createElement('select');
+  sel.style.cssText = 'font-size:12px;border:1.5px solid var(--gold);border-radius:6px;padding:2px 4px;background:var(--gold-light);outline:none;cursor:pointer;';
+  for (let y = 2025; y <= 2030; y++) {
+    for (let m = 1; m <= 12; m++) {
+      const opt = document.createElement('option');
+      opt.value = `${y}-${m}`;
+      opt.textContent = `${y}年${m}月`;
+      if (y === curY && m === curM) opt.selected = true;
+      sel.appendChild(opt);
+    }
+  }
+  el.textContent = '发放月份：';
+  el.appendChild(sel);
+  sel.focus();
+
+  function finish() {
+    const parts = sel.value.split('-');
+    const newLabel = `发放月份：${parts[0]}年${parseInt(parts[1])}月 ▾`;
+    el.textContent = newLabel;
+    if (yearEndBonuses[idx]) {
+      yearEndBonuses[idx].year = parseInt(parts[0]);
+      yearEndBonuses[idx].month = parseInt(parts[1]);
+    }
+    showToast(`✓ 发放月份已改为 ${parts[0]}年${parseInt(parts[1])}月`);
+  }
+  sel.addEventListener('change', finish);
+  sel.addEventListener('blur', finish);
+  sel.addEventListener('keydown', e => { if (e.key === 'Escape') el.textContent = current; });
+}
+
+function editYearEndAmount(el, idx) {
+  if (el.classList.contains('editing')) return;
+  const current = el.textContent.replace(/[^\d]/g, '');
+  el.classList.add('editing');
+  el.innerHTML = `<input type="text" inputmode="numeric" value="${current}" />`;
+  const input = el.querySelector('input');
+  input.focus();
+  input.select();
+  input.addEventListener('input', () => {
+    const raw = input.value.replace(/[^\d]/g, '');
+    if (raw) input.value = parseInt(raw).toLocaleString();
+  });
+  function finish() {
+    const val = parseInt(input.value.replace(/[^\d]/g, '')) || 0;
+    el.classList.remove('editing');
+    el.textContent = '¥' + val.toLocaleString();
+    if (yearEndBonuses[idx]) yearEndBonuses[idx].amount = val;
+    showToast('✓ 年终奖金额已更新');
+  }
+  input.addEventListener('blur', finish);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = current; input.blur(); }
+  });
+}
+
+function deleteYearEndBonus(btn, idx) {
+  const item = btn.closest('.tl-item');
+  if (!item) return;
+  item.style.transition = 'opacity 0.2s, transform 0.2s';
+  item.style.opacity = '0';
+  item.style.transform = 'translateX(20px)';
+  setTimeout(() => {
+    item.remove();
+    yearEndBonuses[idx] = null;
+    showToast('✓ 已删除年终奖');
+    // Show empty state if all deleted
+    const remaining = document.querySelectorAll('#year-end-bonus-list .tl-item');
+    if (remaining.length === 0) {
+      const empty = document.getElementById('year-end-empty');
+      if (empty) empty.style.display = '';
+    }
+  }, 200);
+}
+
+function updateBonusTotal() {
+  refreshDashboard();
+  const amounts = document.querySelectorAll('#s-bonus .tl-amount');
+  let total = 0;
+  amounts.forEach(a => {
+    const v = parseInt(a.textContent.replace(/[^\d]/g, ''));
+    if (!isNaN(v)) total += v;
+  });
+  const totalEl = document.querySelector('#s-bonus .card-title + span');
+  if (totalEl) totalEl.textContent = '¥' + total.toLocaleString();
+  // Update summary
+  const summaryRows = document.querySelectorAll('#s-bonus .summary-value');
+  if (summaryRows[0]) summaryRows[0].textContent = '¥' + total.toLocaleString();
+  if (summaryRows[1]) summaryRows[1].textContent = '¥' + Math.round(total * 0.7).toLocaleString();
+  if (summaryRows[2]) summaryRows[2].textContent = '¥' + Math.round(total * 0.2).toLocaleString();
+  if (summaryRows[3]) summaryRows[3].textContent = '¥' + Math.round(total * 0.1).toLocaleString();
+}
+
+/* ===== SETTINGS INPUT FORMATTING ===== */
+document.addEventListener('DOMContentLoaded', () => {
+  // Format number inputs in settings + refresh dashboard
+  document.querySelectorAll('#s-settings .input-sim[type="text"]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const raw = inp.value.replace(/[^\d]/g, '');
+      if (raw) inp.value = parseInt(raw).toLocaleString();
+      refreshDashboard();
+    });
+    inp.addEventListener('focus', () => { inp.select(); });
+    inp.addEventListener('change', refreshDashboard);
+  });
+
+  // Record page inputs - format + live update
+  document.querySelectorAll('.rec-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const raw = inp.value.replace(/[^\d]/g, '');
+      if (raw) inp.value = parseInt(raw).toLocaleString();
+      updateRecordForm();
+    });
+    inp.addEventListener('focus', () => { inp.select(); });
+  });
+
+  // Record page - auto-allocate when expense changes
+  const recExpense = document.getElementById('rec-expense');
+  if (recExpense) {
+    recExpense.addEventListener('change', autoAllocateSavings);
+  }
+
+  // Record page - load allocation from settings on page load
+  const recFixed = document.getElementById('rec-fixed');
+  const recTravel = document.getElementById('rec-travel');
+  const recFlex = document.getElementById('rec-flex');
+  if (recFixed && !recFixed.value) {
+    const pcts = getAllocationPcts();
+    const r = getRecordInputs();
+    const available = (r.salary + r.bonus) - r.expense;
+    if (available > 0) {
+      recFixed.value = Math.round(available * pcts.fixed / 100).toLocaleString();
+      recTravel.value = Math.round(available * pcts.travel / 100).toLocaleString();
+      recFlex.value = Math.round(available * pcts.flex / 100).toLocaleString();
+    }
+  }
+
+
+
+  // Settings sliders live update
+  document.querySelectorAll('#s-settings .slider-row').forEach(row => {
+    const track = row.querySelector('.slider-track');
+    const thumb = row.querySelector('.slider-thumb');
+    const fill = row.querySelector('.slider-fill');
+    const valEl = row.querySelector('.slider-val');
+    if (!track || !thumb) return;
+
+    let dragging = false;
+    function update(x) {
+      const rect = track.getBoundingClientRect();
+      let pct = Math.round(Math.max(0, Math.min(1, (x - rect.left) / rect.width)) * 100);
+      fill.style.width = pct + '%';
+      thumb.style.left = pct + '%';
+      valEl.textContent = pct + '%';
+    }
+    track.addEventListener('mousedown', e => { dragging = true; update(e.clientX); });
+    thumb.addEventListener('mousedown', e => { dragging = true; e.preventDefault(); });
+    document.addEventListener('mousemove', e => { if (dragging) update(e.clientX); });
+    document.addEventListener('mouseup', () => { dragging = false; });
+    track.addEventListener('touchstart', e => { dragging = true; update(e.touches[0].clientX); }, { passive: true });
+    thumb.addEventListener('touchstart', e => { dragging = true; e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', e => { if (dragging) update(e.touches[0].clientX); }, { passive: true });
+    document.addEventListener('touchend', () => { dragging = false; });
+  });
+});
+
+/* ===== ADD MONTH CARD ===== */
+let nextMonth = { y: 2026, m: 10 }; // Oct 2026
+function addMonthCard(btn) {
+  const stagger = btn.parentElement;
+  const months31 = [1,3,5,7,8,10,12];
+  const months30 = [4,6,9,11];
+
+  const y = nextMonth.y;
+  const m = nextMonth.m;
+  const label = `${y}年${m}月`;
+
+  // Advance to next month
+  nextMonth.m++;
+  if (nextMonth.m > 12) { nextMonth.m = 1; nextMonth.y++; }
+
+  // Stop at plan end
+  if (y > planEnd.y || (y === planEnd.y && m > planEnd.m)) {
+    showToast('已到达规划结束月份');
+    btn.disabled = true;
+    btn.style.opacity = '0.4';
+    btn.textContent = '已到规划末尾';
+    return;
+  }
+
+  const isBonusMonth = [2,5,8,11].includes(m);
+  const tagHtml = isBonusMonth
+    ? '<span class="tag tag-gold">🏆 奖金月</span>'
+    : '<span class="tag tag-green">正常</span>';
+
+  const income = isBonusMonth ? '12,200' : '8,200';
+  const incomeColor = isBonusMonth ? 'var(--gold)' : 'var(--accent)';
+  const surplus = isBonusMonth ? '9,200' : '5,200';
+  const surplusColor = 'var(--accent)';
+  const rate = isBonusMonth ? '75.4%' : '63.4%';
+
+  const card = document.createElement('div');
+  card.className = 'month-card';
+  card.setAttribute('data-expandable', '');
+  card.setAttribute('onclick', 'toggleMonthDetail(this, event)');
+  card.style.opacity = '1';
+  card.style.transform = 'none';
+
+  card.innerHTML = `
+    <div class="month-head">
+      <span class="month-label">${label}</span>
+      ${tagHtml}
+      <svg class="month-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <div class="month-grid">
+      <div class="month-stat"><div class="lbl">总收入</div><div class="val" style="color:${incomeColor};">¥${income}</div></div>
+      <div class="month-stat"><div class="lbl">支出</div><div class="val">¥3,000</div></div>
+      <div class="month-stat"><div class="lbl">结余</div><div class="val" style="color:${surplusColor};">¥${surplus}</div></div>
+      <div class="month-stat"><div class="lbl">存款率</div><div class="val">${rate}</div></div>
+    </div>
+    <div class="month-detail">
+      <div class="month-detail-inner">
+        <div class="month-detail-content">
+          <div class="detail-section">
+            <div class="detail-label">收入明细</div>
+            <div class="detail-row"><span class="label">月工资收入</span><span class="value">¥7,000</span></div>
+            <div class="detail-row"><span class="label">每月额外存款</span><span class="value">¥1,200</span></div>
+            ${isBonusMonth ? '<div class="detail-row"><span class="label">季度奖金</span><span class="value" style="color:var(--gold);">¥4,000</span></div>' : '<div class="detail-row"><span class="label">奖金收入</span><span class="value" style="color:var(--text-faint);">¥0</span></div>'}
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">支出明细</div>
+            <div class="detail-row"><span class="label">预算支出</span><span class="value">¥3,000</span></div>
+            <div class="detail-row"><span class="label">特殊支出</span><span class="value" style="color:var(--text-faint);">¥0</span></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">存款分配</div>
+            <div class="detail-bar">
+              <div style="flex:70;background:oklch(52% 0.14 155);"></div>
+              <div style="flex:20;background:oklch(55% 0.12 250);"></div>
+              <div style="flex:10;background:oklch(65% 0.15 80);"></div>
+            </div>
+            <div class="detail-row" style="margin-top:6px;"><span class="label">🏠 固定存款 70%</span><span class="value">${isBonusMonth ? '¥6,440' : '¥3,640'}</span></div>
+            <div class="detail-row"><span class="label">✈️ 旅游基金 20%</span><span class="value">${isBonusMonth ? '¥1,840' : '¥1,040'}</span></div>
+            <div class="detail-row"><span class="label">🛡 灵活备用 10%</span><span class="value">${isBonusMonth ? '¥920' : '¥520'}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Insert before the buttons
+  const firstBtn = stagger.querySelector('button');
+  if (firstBtn) {
+    stagger.insertBefore(card, firstBtn);
+  } else {
+    stagger.appendChild(card);
+  }
+
+  showToast(`✓ 已添加 ${label}`);
+
+  // Update remaining count
+  const remaining = (planEnd.y - nextMonth.y) * 12 + (planEnd.m - nextMonth.m + 1);
+  if (remaining <= 0) {
+    btn.disabled = true;
+    btn.style.opacity = '0.4';
+    btn.textContent = '已到规划末尾';
+  }
+}
+
+/* ===== CENTRAL DASHBOARD REFRESH ===== */
+function refreshDashboard() {
+  // --- Income ---
+  const settingsInputs = document.querySelectorAll('#s-settings .input-sim');
+  const salary = parseInt((settingsInputs[2]?.value || '7000').replace(/[^\d]/g, '')) || 7000;
+  const extra = parseInt((settingsInputs[3]?.value || '1200').replace(/[^\d]/g, '')) || 1200;
+  const income = salary + extra;
+  setEl('dash-income', '¥' + income.toLocaleString());
+  setEl('dash-income-sub', `工资 ¥${salary.toLocaleString()} + 额外 ¥${extra.toLocaleString()}`);
+
+  // --- Budget ---
+  const budgetCells = document.querySelectorAll('#s-budget .cell-edit');
+  let totalBudget = 0;
+  budgetCells.forEach(c => { totalBudget += parseInt(c.textContent.replace(/[^\d]/g, '')) || 0; });
+  const savingsRate = income > 0 ? ((income - totalBudget) / income * 100).toFixed(1) : 0;
+  setEl('dash-expense', '¥' + totalBudget.toLocaleString());
+  setEl('dash-expense-sub', `存款率 ${savingsRate}%`);
+
+  // --- Goals ---
+  const goalFixed = parseInt((document.getElementById('goal-target-fixed')?.textContent || '100000').replace(/[^\d]/g, '')) || 100000;
+  const goalTravel = parseInt((document.getElementById('goal-target-travel')?.textContent || '30000').replace(/[^\d]/g, '')) || 30000;
+  const goalFlex = parseInt((document.getElementById('goal-target-flex')?.textContent || '10000').replace(/[^\d]/g, '')) || 10000;
+  const goalTotal = goalFixed + goalTravel + goalFlex;
+
+  // Update dashboard goal targets
+  setEl('dash-goal-fixed-target', '¥' + goalFixed.toLocaleString());
+  setEl('dash-goal-travel-target', '¥' + goalTravel.toLocaleString());
+  setEl('dash-goal-flex-target', '¥' + goalFlex.toLocaleString());
+
+  // Current savings (hardcoded for prototype, would come from record in real app)
+  const currentSaved = 18000;
+  const fixedSaved = 18000;
+  const travelSaved = 0;
+  const flexSaved = 0;
+
+  setEl('dash-goal-fixed-val', '¥' + fixedSaved.toLocaleString());
+  setEl('dash-goal-travel-val', '¥' + travelSaved.toLocaleString());
+  setEl('dash-goal-flex-val', '¥' + flexSaved.toLocaleString());
+
+  // Bar widths
+  const fixedPct = goalFixed > 0 ? Math.min(100, fixedSaved / goalFixed * 100) : 0;
+  const travelPct = goalTravel > 0 ? Math.min(100, travelSaved / goalTravel * 100) : 0;
+  const flexPct = goalFlex > 0 ? Math.min(100, flexSaved / goalFlex * 100) : 0;
+  setWidth('dash-goal-fixed-bar', fixedPct + '%');
+  setWidth('dash-goal-travel-bar', travelPct + '%');
+  setWidth('dash-goal-flex-bar', flexPct + '%');
+  setEl('dash-goal-travel-pct', Math.round(travelPct) + '%');
+  setEl('dash-goal-flex-pct', Math.round(flexPct) + '%');
+
+  // --- Overall completion ---
+  const totalPct = goalTotal > 0 ? (currentSaved / goalTotal * 100).toFixed(1) : 0;
+  setEl('dash-rate', totalPct + '%');
+  setEl('dash-rate-sub', `¥${currentSaved.toLocaleString()} / ¥${goalTotal.toLocaleString()}`);
+
+  // --- ETA ---
+  const monthlySave = income - totalBudget;
+  const remaining = goalTotal - currentSaved;
+  if (monthlySave > 0) {
+    const monthsLeft = Math.ceil(remaining / monthlySave);
+    const now = new Date();
+    const eta = new Date(now.getFullYear(), now.getMonth() + monthsLeft, 1);
+    const etaStr = eta.getFullYear() + '.' + String(eta.getMonth() + 1).padStart(2, '0');
+    setEl('dash-eta', etaStr);
+    setEl('dash-eta-sub', `还剩 ${monthsLeft} 个月`);
+  }
+
+  // Update header
+  const header = document.querySelector('#s-dash .page-header p');
+  if (header) header.textContent = `2026.05 — 2028.06 · 目标 ¥${goalTotal.toLocaleString()}`;
+
+  // Update settings page bonus entry
+  const bonusEntry = document.querySelector('#s-settings .card[onclick*="bonus"] div div:last-child');
+  if (bonusEntry) {
+    let bonusTotal = 0;
+    document.querySelectorAll('#s-bonus .tl-amount').forEach(a => {
+      bonusTotal += parseInt(a.textContent.replace(/[^\d]/g, '')) || 0;
+    });
+    bonusEntry.textContent = `季度奖 ¥${bonusTotal.toLocaleString()} · 年终奖待设置`;
+  }
+}
+
+function setEl(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+function setWidth(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.style.width = val;
+}
+
+/* Hook all update functions to refresh dashboard */
+const _origBudgetUpdate = typeof updateBudgetTotal === 'function' ? updateBudgetTotal : null;
+const _origBonusUpdate = typeof updateBonusTotal === 'function' ? updateBonusTotal : null;
+
+/* ===== BUDGET CELL INLINE EDITING ===== */
+function editCell(el, ev) {
+  if (ev) ev.stopPropagation();
+  if (el.classList.contains('editing')) return;
+  const current = el.textContent.replace(/[^\d]/g, '');
+  el.classList.add('editing');
+  el.innerHTML = `<input type="text" inputmode="numeric" value="${current}" />`;
+  const input = el.querySelector('input');
+  input.focus();
+  input.select();
+
+  function finish() {
+    const raw = input.value.replace(/[^\d]/g, '');
+    const val = parseInt(raw) || 0;
+    el.classList.remove('editing');
+    el.textContent = '¥' + val.toLocaleString();
+    updateBudgetTotal();
+  }
+
+  input.addEventListener('blur', finish);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = el.textContent.replace(/[^\d]/g, ''); input.blur(); }
+  });
+}
+
+function updateBudgetTotal() {
+  const budgetCard = document.getElementById('s-budget');
+  if (!budgetCard) return;
+  const cells = budgetCard.querySelectorAll('.cell-edit');
+  let total = 0;
+  cells.forEach(c => {
+    const v = parseInt(c.textContent.replace(/[^\d]/g, ''));
+    if (!isNaN(v)) total += v;
+  });
+  const totalEl = document.getElementById('budget-total');
+  if (totalEl) totalEl.textContent = '¥' + total.toLocaleString();
+  const subEl = document.getElementById('budget-sub');
+  if (subEl) {
+    const settingsInputs = document.querySelectorAll('#s-settings .input-sim');
+    const salary = parseInt((settingsInputs[2]?.value || '7000').replace(/[^\d]/g, '')) || 7000;
+    const extra = parseInt((settingsInputs[3]?.value || '1200').replace(/[^\d]/g, '')) || 1200;
+    const income = salary + extra;
+    const pct = income > 0 ? ((total / income) * 100).toFixed(1) : 0;
+    const save = income - total;
+    subEl.textContent = `占收入 ${pct}% · 可存款 ¥${save.toLocaleString()}/月`;
+  }
+  refreshDashboard();
+}
+
+/* ===== BONUS ADD BUTTON ===== */
+document.querySelectorAll('.btn-ghost').forEach(btn => {
+  if (btn.textContent.includes('添加')) {
+    btn.addEventListener('click', () => {
+      showToast('💡 年终奖编辑功能开发中');
+    });
+  }
+});
+
+/* ===== ALLOCATION TOTAL DISPLAY ===== */
+function updateAllocTotal() {
+  const card = document.querySelector('.card-title');
+  if (!card) return;
+  // Find allocation card
+  document.querySelectorAll('.card').forEach(c => {
+    const t = c.querySelector('.card-title');
+    if (!t || !t.textContent.includes('分配比例')) return;
+    const rows = c.querySelectorAll('.slider-row');
+    if (rows.length !== 3) return;
+    let total = 0;
+    rows.forEach(r => {
+      const v = parseInt(r.querySelector('.slider-val').textContent);
+      total += (isNaN(v) ? 0 : v);
+    });
+    let totalBadge = c.querySelector('.alloc-total');
+    if (!totalBadge) {
+      totalBadge = document.createElement('div');
+      totalBadge.className = 'alloc-total';
+      totalBadge.style.cssText = 'text-align:center;padding:8px 0 0;font-family:var(--font-mono);font-size:13px;font-weight:600;';
+      c.appendChild(totalBadge);
+    }
+    totalBadge.textContent = `合计 ${total}%`;
+    totalBadge.style.color = total === 100 ? 'var(--accent)' : 'var(--danger)';
+  });
+}
+
+// Patch enforceAllocation to also update total display
+const _origEnforce = enforceAllocation;
+enforceAllocation = function(changedRow, newVal) {
+  _origEnforce(changedRow, newVal);
+  updateAllocTotal();
+};
+
+/* ===== THEME TOGGLE ===== */
+function toggleTheme() {
+  const root = document.documentElement;
+  const isDark = root.getAttribute('data-theme') === 'dark';
+  root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-icon').textContent = isDark ? '🌙' : '☀️';
+  localStorage.setItem('savings-theme', isDark ? 'light' : 'dark');
+  showToast(isDark ? '已切换为浅色模式' : '已切换为深色模式');
+}
+
+/* ===== EXPORT DATA ===== */
+function exportData() {
+  const data = {
+    exportDate: new Date().toISOString(),
+    planPeriod: {
+      start: document.getElementById('plan-period-start')?.textContent,
+      end: document.getElementById('plan-period-end')?.textContent
+    },
+    budget: [],
+    goals: {},
+    bonuses: []
+  };
+  // Collect budget items
+  document.querySelectorAll('#s-budget .list-item').forEach(item => {
+    const name = item.querySelector('.list-label')?.textContent || '';
+    const val = item.querySelector('.cell-edit')?.textContent || '';
+    data.budget.push({ name, value: val });
+  });
+  // Collect goals
+  ['fixed','travel','flex'].forEach(id => {
+    const el = document.getElementById('goal-target-' + id);
+    if (el) data.goals[id] = el.textContent;
+  });
+  // Collect bonuses
+  document.querySelectorAll('#s-bonus .tl-item').forEach(item => {
+    const title = item.querySelector('.tl-title')?.textContent || '';
+    const amount = item.querySelector('.tl-amount')?.textContent || '';
+    data.bonuses.push({ title, amount });
+  });
+
+  const text = JSON.stringify(data, null, 2);
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('✓ 数据已复制到剪贴板');
+  }).catch(() => {
+    // Fallback
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    showToast('✓ 数据已复制到剪贴板');
+  });
+}
+
+/* ===== RESET DATA ===== */
+function resetData() {
+  if (!confirm('确定要重置所有数据吗？此操作不可撤销。')) return;
+  localStorage.removeItem('savings-theme');
+  document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('theme-icon').textContent = '🌙';
+  showToast('✓ 数据已重置');
+  setTimeout(() => location.reload(), 500);
+}
+
+/* ===== LOCAL STORAGE PERSISTENCE ===== */
+function saveToStorage() {
+  try {
+    const state = {
+      theme: document.documentElement.getAttribute('data-theme') || 'light',
+      timestamp: Date.now()
+    };
+    localStorage.setItem('savings-app-state', JSON.stringify(state));
+  } catch(e) {}
+}
+
+function loadFromStorage() {
+  try {
+    // Load theme
+    const theme = localStorage.getItem('savings-theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+    const icon = document.getElementById('theme-icon');
+    if (icon) icon.textContent = theme === 'dark' ? '☀️' : '🌙';
+  } catch(e) {}
+}
+
+/* ===== INIT ===== */
+document.addEventListener('DOMContentLoaded', () => {
+  loadFromStorage();
+  initSliders();
+  updateAllocTotal();
+
+  // Auto-save budget edits
+  document.querySelectorAll('#s-budget .cell-edit').forEach(el => {
+    el.addEventListener('click', () => {
+      setTimeout(saveToStorage, 500);
+    });
+  });
+});
+initSliders();
+updateAllocTotal();
+loadFromStorage();
+refreshDashboard();
+</script>
+
+</body>
+</html>
